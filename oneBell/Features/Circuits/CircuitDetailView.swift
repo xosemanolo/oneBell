@@ -18,14 +18,23 @@ struct CircuitDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    LabeledContent("Rounds", value: "\(circuit.rounds)")
-                    LabeledContent(
-                        "Rest between rounds",
-                        value: DurationFormat.countdown(TimeInterval(circuit.restBetweenRounds))
+                VStack(alignment: .leading, spacing: 16) {
+                    QuantityStepper(
+                        title: "Rounds",
+                        value: roundsBinding,
+                        range: CircuitLimits.rounds,
+                        displayed: { "\($0)" },
+                        spoken: DurationFormat.roundsAccessibility
+                    )
+                    QuantityStepper(
+                        title: "Rest between rounds",
+                        value: restBinding,
+                        range: CircuitLimits.restSeconds,
+                        step: CircuitLimits.restStep,
+                        displayed: { DurationFormat.countdown(TimeInterval($0)) },
+                        spoken: DurationFormat.restAccessibility
                     )
                 }
-                .foregroundStyle(Color.oneBellNavy)
                 .oneBellCard()
                 .oneBellAppear(index: 0)
                 exercises
@@ -144,6 +153,32 @@ struct CircuitDetailView: View {
         .oneBellAppear(index: 1)
     }
 
+    private var roundsBinding: Binding<Int> {
+        Binding(
+            get: { circuit.rounds },
+            set: { persistSettings(rounds: $0, rest: circuit.restBetweenRounds) }
+        )
+    }
+
+    private var restBinding: Binding<Int> {
+        Binding(
+            get: { circuit.restBetweenRounds },
+            set: { persistSettings(rounds: circuit.rounds, rest: $0) }
+        )
+    }
+
+    private func persistSettings(rounds: Int, rest: Int) {
+        do {
+            try SwiftDataCircuitStore(context: modelContext).updateSessionSettings(
+                circuit,
+                rounds: rounds,
+                restBetweenRounds: rest
+            )
+        } catch {
+            actionError = error.localizedDescription
+        }
+    }
+
     private func duplicate() {
         do {
             let copy = try SwiftDataCircuitStore(context: modelContext).duplicate(circuit)
@@ -178,6 +213,7 @@ private struct CircuitDetailPreview: View {
                 CircuitDetailView(circuit: circuit)
             } else {
                 ProgressView()
+                    .tint(Color.oneBellPrimary)
             }
         }
     }
