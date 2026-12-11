@@ -44,6 +44,14 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
         return log.snapshot()
     }
 
+    func attachHealthWorkout(_ workoutID: UUID, toLog logID: UUID) throws {
+        guard let log = try context.fetch(FetchDescriptor<WorkoutLog>()).first(where: { $0.uuid == logID }) else {
+            return
+        }
+        log.healthWorkoutID = workoutID
+        try context.save()
+    }
+
     func recent(limit: Int) throws -> [WorkoutLogSnapshot] {
         guard limit > 0 else { return [] }
         var descriptor = FetchDescriptor<WorkoutLog>(

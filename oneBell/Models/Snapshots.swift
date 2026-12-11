@@ -55,6 +55,7 @@ struct WorkoutLogSnapshot: Codable, Hashable, Identifiable, Sendable {
     var durationSeconds: Int
     var bellWeight: BellWeight
     var didRecordWeight: Bool
+    var healthWorkoutID: UUID? = nil
     var results: [ExerciseResultSnapshot]
 }
 
@@ -171,6 +172,7 @@ extension WorkoutLog {
             durationSeconds: durationSeconds,
             bellWeight: bellWeight,
             didRecordWeight: didRecordWeight,
+            healthWorkoutID: healthWorkoutID,
             results: orderedResults.map { $0.snapshot() }
         )
     }

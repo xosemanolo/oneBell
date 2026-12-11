@@ -13,6 +13,8 @@ final class WorkoutLog {
     var weightUnit: WeightUnit
     /// False when the session was saved with no bell weight. Existing logs default to true.
     var didRecordWeight: Bool = true
+    /// Apple Health workout written for this log. Nil until a save succeeds. Optional so existing stores migrate.
+    var healthWorkoutID: UUID? = nil
 
     var circuit: Circuit?
 
