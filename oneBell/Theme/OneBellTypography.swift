@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Sizes, radii, and motion the screens share. Tests lock these so the polish spec stays put.
 enum OneBellMetrics {
@@ -35,6 +36,17 @@ enum OneBellFont {
     static let boldName = "PlusJakartaSans-Bold"
     static let extraBoldName = "PlusJakartaSans-ExtraBold"
     static let bundledFaces = [semiBoldName, boldName, extraBoldName]
+
+    #if DEBUG
+    /// Fails fast when UIAppFonts does not register the faces copied to the bundle root.
+    static func assertRegistered() {
+        for name in bundledFaces {
+            if UIFont(name: name, size: 17) == nil {
+                assertionFailure("Plus Jakarta Sans face \(name) is not registered. UIAppFonts must list the bare .ttf filename.")
+            }
+        }
+    }
+    #endif
 
     static func custom(_ name: String, size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         Font.custom(name, size: size, relativeTo: style)

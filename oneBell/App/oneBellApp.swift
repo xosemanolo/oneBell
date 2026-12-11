@@ -7,6 +7,9 @@ struct oneBellApp: App {
     private let dependencies: AppDependencies
 
     init() {
+        #if DEBUG
+        OneBellFont.assertRegistered()
+        #endif
         OneBellTheme.applyChrome()
         container = ModelContainerFactory.makePersistent()
         dependencies = AppDependencies()
