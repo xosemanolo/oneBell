@@ -9,10 +9,14 @@ struct WorkoutPlayerView: View {
     var onFinished: (Bool) -> Void = { _ in }
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dependencies) private var dependencies
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: WorkoutSession?
     @State private var confirmEnd = false
     @State private var saveError: String?
+    @State private var isSaving = false
+    @State private var didSave = false
+    @State private var healthOutcome: HealthSaveOutcome?
 
     var body: some View {
         ZStack {
@@ -29,7 +33,9 @@ struct WorkoutPlayerView: View {
         .modifier(KeepScreenAwake())
         .task {
             guard session == nil else { return }
-            session = makeSession()
+            let created = makeSession()
+            session = created
+            await dependencies.recorder.workoutDidStart(created.healthContext(existingHealthWorkoutID: nil))
         }
         .task(id: session != nil) {
             guard session != nil else { return }
@@ -77,7 +83,15 @@ struct WorkoutPlayerView: View {
     private func player(_ session: WorkoutSession) -> some View {
         VStack(spacing: 0) {
             if session.isFinished {
-                WorkoutSummaryView(session: session, onSave: save, onDiscard: { onFinished(false) })
+                WorkoutSummaryView(
+                    session: session,
+                    isSaving: isSaving,
+                    didSave: didSave,
+                    healthOutcome: healthOutcome,
+                    onSave: save,
+                    onDone: { onFinished(true) },
+                    onDiscard: { onFinished(false) }
+                )
             } else if session.showsRest {
                 RestPlayerPage(session: session)
             } else {
@@ -126,16 +140,23 @@ struct WorkoutPlayerView: View {
     }
 
     private func save() {
-        guard let session else { return }
+        guard let session, !isSaving, !didSave else { return }
         if !session.isFinished {
             session.endEarly()
         }
-        do {
-            // HealthKit stays behind HealthStoreServing. This save is local only.
-            _ = try SwiftDataWorkoutLogStore(context: modelContext).record(session.makeLogDraft())
-            onFinished(true)
-        } catch {
-            saveError = error.localizedDescription
+        isSaving = true
+        let coordinator = WorkoutSaveCoordinator(
+            store: SwiftDataWorkoutLogStore(context: modelContext),
+            recorder: dependencies.recorder
+        )
+        Task {
+            do {
+                healthOutcome = try await coordinator.save(session: session)
+                didSave = true
+            } catch {
+                saveError = error.localizedDescription
+            }
+            isSaving = false
         }
     }
 }
@@ -335,7 +356,11 @@ private struct RestPlayerPage: View {
 
 private struct WorkoutSummaryView: View {
     let session: WorkoutSession
+    var isSaving: Bool
+    var didSave: Bool
+    var healthOutcome: HealthSaveOutcome?
     var onSave: () -> Void
+    var onDone: () -> Void
     var onDiscard: () -> Void
 
     private var draft: WorkoutLogDraft { session.makeLogDraft() }
@@ -355,6 +380,10 @@ private struct WorkoutSummaryView: View {
                 }
                 .oneBellCard()
                 .oneBellAppear(index: 1)
+                if didSave || isSaving {
+                    healthStatus
+                        .oneBellAppear(index: 2)
+                }
                 ForEach(Array(draft.results.enumerated()), id: \.element.sortOrder) { index, result in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline) {
@@ -373,7 +402,7 @@ private struct WorkoutSummaryView: View {
                             .foregroundStyle(Color.oneBellSlate)
                     }
                     .oneBellCard()
-                    .oneBellAppear(index: index + 2)
+                    .oneBellAppear(index: index + 3)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -381,11 +410,17 @@ private struct WorkoutSummaryView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
-                Button("Save", action: onSave)
-                    .buttonStyle(OneBellPrimaryButtonStyle())
-                    .disabled(!session.hasCompletedSet)
-                Button("Discard", action: onDiscard)
-                    .buttonStyle(OneBellSecondaryButtonStyle())
+                if didSave {
+                    Button("Done", action: onDone)
+                        .buttonStyle(OneBellPrimaryButtonStyle())
+                } else {
+                    Button("Save", action: onSave)
+                        .buttonStyle(OneBellPrimaryButtonStyle())
+                        .disabled(!session.hasCompletedSet || isSaving)
+                    Button("Discard", action: onDiscard)
+                        .buttonStyle(OneBellSecondaryButtonStyle())
+                        .disabled(isSaving)
+                }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
@@ -394,6 +429,43 @@ private struct WorkoutSummaryView: View {
         .oneBellScreen()
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private var healthStatus: some View {
+        if isSaving, healthOutcome == nil {
+            Text("Saving to Apple Health…")
+                .font(.subheadline)
+                .foregroundStyle(Color.oneBellSlate)
+        } else if let healthOutcome {
+            switch healthOutcome {
+            case .saved(let saved):
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(HealthSummaryCopy.savedTitle)
+                        .font(OneBellFont.cardTitle)
+                        .foregroundStyle(Color.oneBellNavy)
+                    Text(HealthSummaryCopy.energy(saved.estimatedKilocalories))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.oneBellSlate)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    if let average = saved.averageHeartRateBPM, let maximum = saved.maxHeartRateBPM {
+                        Text(HealthSummaryCopy.heartRate(average: average, max: maximum))
+                            .font(.subheadline)
+                            .foregroundStyle(Color.oneBellSlate)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                    }
+                }
+                .oneBellCard()
+            case .skipped(let reason):
+                Text(HealthSummaryCopy.note(for: reason))
+                    .font(.subheadline)
+                    .foregroundStyle(reason == .failed ? Color.oneBellAlertText : Color.oneBellSlate)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .oneBellCard()
+            }
+        }
     }
 
     private func repsLine(_ result: ExerciseResultDraft) -> String {

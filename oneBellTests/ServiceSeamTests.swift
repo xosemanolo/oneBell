@@ -11,8 +11,8 @@ final class ServiceSeamTests: XCTestCase {
         XCTAssertEqual(PlusOffer.monthly.displayPrice, "$9.99")
         XCTAssertEqual(PlusOffer.monthly.id, "com.example.onebell.plus.monthly")
 
-        let health = await dependencies.health.authorizationState()
-        XCTAssertEqual(health, .unavailable)
+        let health = await dependencies.health.availability()
+        XCTAssertTrue(health == .available || health == .unavailable)
 
         let request = CircuitGenerationRequest(
             rounds: 3,
@@ -25,9 +25,6 @@ final class ServiceSeamTests: XCTestCase {
         }
         await assertNotImplemented(feature: "StoreKit") {
             try await dependencies.subscriptions.purchaseMonthly()
-        }
-        await assertNotImplemented(feature: "HealthKit") {
-            try await dependencies.health.requestAuthorization()
         }
         await assertNotImplemented(feature: "Remote sync") {
             try await dependencies.sync.push(logs: [])

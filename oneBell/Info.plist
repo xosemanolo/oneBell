@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>oneBell reads your body mass to estimate calories, and heart rate samples recorded during the workout.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>oneBell saves your circuit to Apple Health, including an estimated active energy.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Resources/Fonts/PlusJakartaSans-SemiBold.ttf</string>

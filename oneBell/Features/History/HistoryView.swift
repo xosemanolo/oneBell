@@ -6,6 +6,7 @@ struct HistoryView: View {
     @Query(sort: [SortDescriptor(\WorkoutLog.performedAt, order: .reverse)])
     private var logs: [WorkoutLog]
     @State private var planNote = "Free plan: unlimited circuits you build, and logging. Generated circuits and Apple Health come with Plus."
+    @State private var showingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -55,6 +56,21 @@ struct HistoryView: View {
             }
             .oneBellScreen()
             .navigationTitle("History")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Settings")
+                }
+            }
+            .sheet(isPresented: $showingSettings) {
+                NavigationStack {
+                    HealthSettingsView()
+                }
+            }
             .task {
                 let tier = await dependencies.subscriptions.currentTier()
                 planNote = tier == .plus

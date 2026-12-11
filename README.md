@@ -36,17 +36,17 @@ New Swift files dropped into `oneBell/` or `oneBellTests/` are picked up by the 
 
 ## Architecture
 
-SwiftUI screens read and write **SwiftData** on the phone. That store is the source of truth. Anything that is not the local database talks in **snapshots** (`ExerciseSnapshot`, `CircuitSnapshot`, `WorkoutLogSnapshot`), which are plain `Codable` values. HealthKit, StoreKit, the circuit generator, and a future backend can be added by implementing the protocols below. The screens and the SwiftData models do not need to change to do that.
+SwiftUI screens read and write **SwiftData** on the phone. That store is the source of truth. Anything that is not the local database talks in **snapshots** (`ExerciseSnapshot`, `CircuitSnapshot`, `WorkoutLogSnapshot`), which are plain `Codable` values. StoreKit, the circuit generator, and a future backend can be added by implementing the protocols below. The screens and the SwiftData models do not need to change to do that.
 
 | Protocol | Role today | Later implementation |
 | --- | --- | --- |
 | `WorkoutLogging` | `SwiftDataWorkoutLogStore` records a finished session | The player calls `record` when a workout ends. Lists on screen keep using `@Query` so they stay live |
-| `HealthStoreServing` | `UnavailableHealthStore` | Write the workout, read heart rate and active energy |
+| `HealthKitService` / `WorkoutRecorder` | Phone saves one estimated workout when you tap Save. The Watch path is not in the app yet | A later Watch recorder starts the watch app and is the only writer while that session is active |
 | `SubscriptionServing` | Free tier. Monthly product placeholder is `$9.99`, id `com.example.onebell.plus.monthly` | StoreKit 2. Free stays unlimited own circuits and logging. Plus is generated circuits, Health-aware planning, and insights |
 | `CircuitGenerating` | Throws `ServiceUnavailable` | Rules-based generator. It returns a `CircuitSnapshot` the app can save |
 | `RemoteSyncServing` | Throws `ServiceUnavailable` | Optional backend. Not required for the product |
 
-`AppDependencies` is injected through the SwiftUI environment. The stubs are the defaults. HealthKit and StoreKit are not linked, so the app does not ask for those permissions yet. The SwiftData store is local only (`cloudKitDatabase: .none`).
+`AppDependencies` is injected through the SwiftUI environment. StoreKit, the generator, and remote sync are still stubs. HealthKit is linked. The app asks to save workouts the first time you save one, or when you turn on **Save workouts to Apple Health** in History settings. It does not ask at launch. If Health is denied or unavailable, the workout still goes to History. The SwiftData store is local only (`cloudKitDatabase: .none`).
 
 Views are grouped by feature. Models do not import SwiftUI. Service protocols do not import SwiftData.
 
@@ -60,14 +60,15 @@ oneBell/
   Features/
     Circuits/              List and detail
     Player/                Floor player. `WorkoutSession` is the state machine; the view only draws it
-    History/               Log list placeholder
+    History/               Saved workouts
+    Health/                Settings toggle for Apple Health
   Services/
     Library/               Seeded movements and Home Circuit
     Persistence/           Model container and first-launch seed
     Logging/               WorkoutLogging + SwiftData implementation
     Exercises/             ExerciseStoring; duplicate names are rejected here
     Circuits/              Circuit drafts: save, duplicate, and delete
-    Health/                HealthStoreServing
+    Health/                HealthKitService and the phone workout recorder
     Subscriptions/         SubscriptionServing and the Plus placeholder
     Generator/             CircuitGenerating
     Sync/                  RemoteSyncServing
@@ -82,7 +83,7 @@ Ordering is an integer `sortOrder` on the join, not the order of a SwiftData arr
 - **Exercise** — name, movement pattern, unilateral flag, optional notes, optional reference video URL, `isCustom`. Names are unique when compared case-insensitively with surrounding whitespace ignored. `SwiftDataExerciseStore` enforces that on create and rename. A SwiftData unique constraint is not used on the name, because that upserts the existing row instead of rejecting the new one. The video field is for a later Instagram link. The library leaves it empty. Movement patterns are arm / press–row, squat / thruster, hip hinge / swing, and full body.
 - **Circuit** — name, rounds, rest between rounds (seconds), notes, and whether it was seeded.
 - **CircuitExercise** — the ordered slot: which exercise, and the target reps for each round. Unilateral exercises count those reps **per side**.
-- **WorkoutLog** — date, snapshotted circuit name, rounds completed, duration, and an optional bell weight (value plus kg or lb, not converted). `didRecordWeight` is false when the session had no single weight. The link to `Circuit` is optional and uses a nullify delete rule, so deleting a circuit keeps the log.
+- **WorkoutLog** — date, snapshotted circuit name, rounds completed, duration, and an optional bell weight (value plus kg or lb, not converted). `didRecordWeight` is false when the session had no single weight. `healthWorkoutID` is an optional Apple Health workout id, nil until a save succeeds, so older stores keep opening. The link to `Circuit` is optional and uses a nullify delete rule, so deleting a circuit keeps the log.
 - **ExerciseResult** — snapshotted exercise name, target reps, unilateral flag, `repsByRound` (one entry per round, same per-side rule as the prescription), and an optional bell weight for that exercise. Deleting a log deletes its results.
 
 `BellWeight` is the value type used when recording. `16 kg` and `53 lb` stay in the unit they were logged in.

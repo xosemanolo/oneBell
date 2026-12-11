@@ -41,6 +41,8 @@ final class WorkoutSession {
     var weights: [BellWeight?]
 
     private let startedAt: Date
+    /// Wall-clock end, including pauses. Set when the session finishes.
+    private(set) var endedAt: Date?
     private var runStartedAt: Date
     private var elapsedOffset: TimeInterval
     private var frozenElapsed: TimeInterval? = nil
@@ -326,8 +328,24 @@ final class WorkoutSession {
         }
     }
 
+    /// Dates and active time for the single Health writer. Active time excludes pauses.
+    func healthContext(existingHealthWorkoutID: UUID?) -> WorkoutRecordContext {
+        let active = max(0, elapsed())
+        let end = endedAt ?? clock.now
+        let safeEnd = end > startedAt ? end : startedAt.addingTimeInterval(max(active, 1))
+        return WorkoutRecordContext(
+            circuitName: plan.circuitName,
+            roundsCompleted: makeLogDraft().roundsCompleted,
+            startedAt: startedAt,
+            endedAt: safeEnd,
+            activeSeconds: active,
+            existingHealthWorkoutID: existingHealthWorkoutID
+        )
+    }
+
     private func finish() {
         frozenElapsed = elapsed()
+        endedAt = clock.now
         state = .finished
     }
 }
