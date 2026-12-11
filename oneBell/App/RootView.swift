@@ -11,6 +11,7 @@ struct RootView: View {
             switch phase {
             case .loading:
                 ProgressView("Loading")
+                    .tint(Color.oneBellPrimary)
             case .ready:
                 TabView(selection: $selectedTab) {
                     CircuitsListView(onWorkoutSaved: { selectedTab = 1 })
@@ -34,9 +35,6 @@ struct RootView: View {
             }
         }
         .oneBellScreen()
-        .onAppear {
-            OneBellTheme.applyChrome()
-        }
         .task {
             start()
         }
