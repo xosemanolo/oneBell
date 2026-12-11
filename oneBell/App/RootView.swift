@@ -24,6 +24,7 @@ struct RootView: View {
                         }
                         .tag(1)
                 }
+                .tint(Color.oneBellPrimary)
             case .failed(let message):
                 ContentUnavailableView(
                     "Couldn't open oneBell",
@@ -32,6 +33,7 @@ struct RootView: View {
                 )
             }
         }
+        .oneBellScreen()
         .task {
             start()
         }

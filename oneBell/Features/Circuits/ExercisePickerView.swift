@@ -8,8 +8,10 @@ struct ExercisePickerView: View {
     @State private var search = ""
     @State private var movement: MovementType?
     @State private var showingNewExercise = false
+    @State private var selectedIDs: [UUID] = []
 
-    var onAdd: (Exercise) -> Void
+    /// Called with the exercises in the order they were tapped.
+    var onAdd: ([Exercise]) -> Void
 
     private var filtered: [Exercise] {
         exercises.filter { exercise in
@@ -21,25 +23,44 @@ struct ExercisePickerView: View {
     }
 
     var body: some View {
-        List(filtered) { exercise in
-            Button {
-                onAdd(exercise)
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(exercise.name)
-                        .foregroundStyle(.primary)
-                    Text(exercise.movementType.title)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        List {
+            ForEach(filtered) { exercise in
+                let chosen = selectedIDs.contains(exercise.uuid)
+                Button {
+                    toggle(exercise)
+                } label: {
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(exercise.name)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Color.oneBellNavy)
+                            Text(exercise.movementType.title)
+                                .font(.subheadline)
+                                .foregroundStyle(Color.oneBellSlate)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if chosen {
+                            Image(systemName: "checkmark")
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(Color.oneBellPrimary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.vertical, 6)
                 }
+                .buttonStyle(.plain)
+                .listRowBackground(chosen ? Color.oneBellTint : Color.oneBellWhite)
+                .accessibilityLabel(exercise.name)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
+        .oneBellList()
         .navigationTitle("Exercises")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Search exercises")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Done") { dismiss() }
+                Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
@@ -55,6 +76,15 @@ struct ExercisePickerView: View {
                 Button("New exercise") { showingNewExercise = true }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button(selectedIDs.isEmpty ? "Add" : "Add \(selectedIDs.count)") {
+                commit()
+            }
+            .buttonStyle(OneBellPrimaryButtonStyle())
+            .disabled(selectedIDs.isEmpty)
+            .padding()
+            .background(Color.oneBellOffWhite)
+        }
         .overlay {
             if filtered.isEmpty {
                 ContentUnavailableView(
@@ -62,16 +92,37 @@ struct ExercisePickerView: View {
                     systemImage: "magnifyingglass",
                     description: Text("Try another search, or add your own.")
                 )
+                .foregroundStyle(Color.oneBellNavy)
             }
         }
+        .oneBellScreen()
         .sheet(isPresented: $showingNewExercise) {
             NavigationStack {
                 NewExerciseView { exercise in
-                    onAdd(exercise)
+                    if !selectedIDs.contains(exercise.uuid) {
+                        selectedIDs.append(exercise.uuid)
+                    }
                     showingNewExercise = false
                 }
             }
         }
+    }
+
+    private func toggle(_ exercise: Exercise) {
+        if let index = selectedIDs.firstIndex(of: exercise.uuid) {
+            selectedIDs.remove(at: index)
+        } else {
+            selectedIDs.append(exercise.uuid)
+        }
+    }
+
+    private func commit() {
+        let chosen = selectedIDs.compactMap { id in
+            exercises.first { $0.uuid == id }
+        }
+        guard !chosen.isEmpty else { return }
+        onAdd(chosen)
+        dismiss()
     }
 }
 
@@ -98,7 +149,9 @@ struct NewExerciseView: View {
                         Text(type.title).tag(type)
                     }
                 }
+                .tint(Color.oneBellPrimary)
                 Toggle("Per side", isOn: $countsPerSide)
+                    .tint(Color.oneBellPrimary)
                 VStack(alignment: .leading, spacing: 6) {
                     TextField("Reference link", text: $referenceURL)
                         .textFieldStyle(.roundedBorder)
@@ -107,34 +160,39 @@ struct NewExerciseView: View {
                         .autocorrectionDisabled()
                     Text("Optional. http or https only, such as an Instagram reel.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.oneBellSlate)
                 }
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.oneBellAlertText)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.oneBellAlertTint)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
             .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .oneBellCard()
+            .padding()
         }
         .navigationTitle("New exercise")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
+                    .foregroundStyle(Color.oneBellPrimary)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button(action: save) {
                 Text("Save exercise")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(OneBellPrimaryButtonStyle())
             .padding()
-            .background(.bar)
+            .background(Color.oneBellOffWhite)
         }
+        .oneBellScreen()
     }
 
     private func save() {

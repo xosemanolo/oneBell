@@ -17,7 +17,7 @@ struct CircuitDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     LabeledContent("Rounds", value: "\(circuit.rounds)")
                     LabeledContent(
@@ -25,19 +25,25 @@ struct CircuitDetailView: View {
                         value: DurationFormat.countdown(TimeInterval(circuit.restBetweenRounds))
                     )
                 }
+                .foregroundStyle(Color.oneBellNavy)
+                .oneBellCard()
                 exercises
                 if !circuit.notes.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Notes")
                             .font(.headline)
+                            .foregroundStyle(Color.oneBellNavy)
                         Text(circuit.notes)
+                            .foregroundStyle(Color.oneBellNavy)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .oneBellCard()
                 }
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .oneBellScreen()
         .navigationTitle(circuit.name)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -56,24 +62,30 @@ struct CircuitDetailView: View {
                 WorkoutPlayerView(circuit: circuit, onFinished: onWorkoutFinished)
             } label: {
                 Text("Start workout")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(OneBellPrimaryButtonStyle())
             .disabled(!canStart)
             .padding()
-            .background(.bar)
+            .background(Color.oneBellOffWhite)
         }
         .sheet(isPresented: $editing) {
             NavigationStack {
                 CircuitEditorView(draft: CircuitDraft(circuit: circuit))
             }
         }
-        .alert("Delete this circuit?", isPresented: $confirmingDelete) {
-            Button("Delete", role: .destructive) { deleteCircuit() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Workouts you already logged stay in History.")
+        .overlay {
+            if confirmingDelete {
+                OneBellWarningDialog(
+                    title: "Delete this circuit?",
+                    message: "Workouts you already logged stay in History.",
+                    confirmTitle: "Delete",
+                    onConfirm: {
+                        confirmingDelete = false
+                        deleteCircuit()
+                    },
+                    onCancel: { confirmingDelete = false }
+                )
+            }
         }
         .alert("Couldn't update the circuit", isPresented: Binding(
             get: { actionError != nil },
@@ -91,37 +103,41 @@ struct CircuitDetailView: View {
                 .font(.headline)
             if circuit.orderedSteps.isEmpty {
                 Text("No exercises yet. Edit the circuit to add some.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.oneBellSlate)
             }
             ForEach(circuit.orderedSteps) { step in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(step.sortOrder + 1)")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.oneBellSlate)
                         .frame(minWidth: 24, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(step.exercise?.name ?? "Removed exercise")
                             .font(.body)
+                            .foregroundStyle(Color.oneBellNavy)
                         Text(step.exercise?.movementType.title ?? "")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.oneBellSlate)
                         if let notes = step.exercise?.notes, !notes.isEmpty {
                             Text(notes)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.oneBellSlate)
                         }
                         if let url = ReferenceLink.url(from: step.exercise?.referenceVideoURL) {
                             Button("Watch form") { openURL(url) }
                                 .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.oneBellPrimary)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(step.repsLabel)
                         .font(.body.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Color.oneBellNavy)
                 }
                 .padding(.vertical, 4)
             }
         }
+        .oneBellCard()
     }
 
     private func duplicate() {

@@ -22,9 +22,15 @@ struct CircuitsListView: View {
                         NavigationLink(value: circuit.uuid) {
                             CircuitRow(circuit: circuit)
                         }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .listRowSpacing(12)
                 }
             }
+            .oneBellScreen()
             .navigationTitle("Circuits")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -70,18 +76,20 @@ private struct CircuitRow: View {
             HStack(spacing: 8) {
                 Text(circuit.name)
                     .font(.headline)
+                    .foregroundStyle(Color.oneBellNavy)
                 if circuit.isSeeded {
                     Text("Sample")
                         .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: Capsule())
+                        .foregroundStyle(Color.oneBellNavy)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.oneBellTint, in: Capsule())
                 }
             }
             Text("\(circuit.rounds) rounds · \(circuit.orderedSteps.count) exercises · \(DurationFormat.countdown(TimeInterval(circuit.restBetweenRounds))) rest")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.oneBellSlate)
         }
-        .padding(.vertical, 4)
+        .oneBellCard()
     }
 }

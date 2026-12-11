@@ -20,26 +20,38 @@ struct CircuitEditorView: View {
             Section {
                 TextField("Name", text: $draft.name)
                     .textInputAutocapitalization(.words)
-                Stepper(value: roundsBinding, in: CircuitLimits.rounds) {
-                    settingRow("Rounds", value: "\(draft.rounds)")
-                }
-                Stepper(value: restBinding, in: CircuitLimits.restSeconds, step: CircuitLimits.restStep) {
-                    settingRow(
-                        "Rest between rounds",
-                        value: DurationFormat.countdown(TimeInterval(draft.restBetweenRounds))
-                    )
-                }
+                    .foregroundStyle(Color.oneBellNavy)
+                QuantityStepper(
+                    title: "Rounds",
+                    value: roundsBinding,
+                    range: CircuitLimits.rounds,
+                    displayed: { "\($0)" },
+                    spoken: DurationFormat.roundsAccessibility
+                )
+                QuantityStepper(
+                    title: "Rest between rounds",
+                    value: restBinding,
+                    range: CircuitLimits.restSeconds,
+                    step: CircuitLimits.restStep,
+                    displayed: { DurationFormat.countdown(TimeInterval($0)) },
+                    spoken: DurationFormat.restAccessibility
+                )
             }
             Section("Exercises") {
                 ForEach(draft.steps) { step in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(step.exerciseName)
                             .font(.headline)
-                        Stepper(value: repsBinding(for: step.id), in: StepLimits.reps) {
-                            Text("\(StepLimits.clampedReps(step.targetReps)) reps")
-                                .monospacedDigit()
-                        }
+                            .foregroundStyle(Color.oneBellNavy)
+                        QuantityStepper(
+                            title: "Reps",
+                            value: repsBinding(for: step.id),
+                            range: StepLimits.reps,
+                            displayed: { "\($0)" },
+                            spoken: { "\($0) reps" }
+                        )
                         Toggle("Per side", isOn: perSideBinding(for: step.id))
+                            .tint(Color.oneBellPrimary)
                     }
                     .padding(.vertical, 4)
                 }
@@ -50,8 +62,10 @@ struct CircuitEditorView: View {
                     draft.moveSteps(from: source, to: destination)
                 }
                 Button("Add exercise") { showingPicker = true }
+                    .foregroundStyle(Color.oneBellPrimary)
             }
         }
+        .oneBellList()
         .navigationTitle(draft.originalCircuitID == nil ? "New circuit" : "Edit circuit")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -67,29 +81,28 @@ struct CircuitEditorView: View {
                 if let message = draft.validation.message {
                     Text(message)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.oneBellAlertText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Button(action: save) {
-                    Text("Save")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!draft.canSave)
+                Button("Save", action: save)
+                    .buttonStyle(OneBellPrimaryButtonStyle())
+                    .disabled(!draft.canSave)
             }
             .padding()
-            .background(.bar)
+            .background(Color.oneBellOffWhite)
         }
+        .oneBellScreen()
         .sheet(isPresented: $showingPicker) {
             NavigationStack {
-                ExercisePickerView { exercise in
-                    draft.addStep(
-                        exerciseID: exercise.uuid,
-                        exerciseName: exercise.name,
-                        countsPerSide: exercise.isUnilateral,
-                        referenceVideoURL: exercise.referenceVideoURL
-                    )
+                ExercisePickerView { chosen in
+                    for exercise in chosen {
+                        draft.addStep(
+                            exerciseID: exercise.uuid,
+                            exerciseName: exercise.name,
+                            countsPerSide: exercise.isUnilateral,
+                            referenceVideoURL: exercise.referenceVideoURL
+                        )
+                    }
                 }
             }
         }
@@ -147,13 +160,4 @@ struct CircuitEditorView: View {
         )
     }
 
-    private func settingRow(_ title: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-            Spacer(minLength: 12)
-            Text(value)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-    }
 }
