@@ -1,6 +1,6 @@
 # oneBell
 
-oneBell is a phone-first kettlebell app for home training with one or two bells. You build a short circuit, run it from a floor-readable player, and log the session with the bell you used. This repository is the first skeleton: local storage, a starter exercise library, one sample circuit, and navigation stubs. There is no backend, no Watch app, and no third-party dependencies.
+oneBell is a phone-first kettlebell app for home training with one or two bells. You build a short circuit, run it from a floor-readable player, and log the session with the bell you used. There is no backend, no Watch app, and no third-party dependencies.
 
 The app targets **iOS 17** and is written in **SwiftUI** with **SwiftData**.
 
@@ -10,7 +10,7 @@ You need Xcode 16 or later (a current Xcode is fine). The project uses synchroni
 
 1. Open `oneBell.xcodeproj`.
 2. Select the **oneBell** scheme and an iPhone simulator.
-3. Run. The Circuits tab shows **Home Circuit**. Open it for the five moves, then **Start workout** for the player placeholder. History is empty until a workout is logged.
+3. Run. The Circuits tab shows **Home Circuit**. Open it and tap **Start workout**. Tap **Done** through the five moves. After the round, a 60 second rest counts down. Saving the workout switches to History.
 4. The bundle id is the placeholder `com.example.onebell` (tests use `com.example.onebell.tests`). Change both in the target's Signing & Capabilities before you ship. A simulator run does not need a development team. A device build does: pick your team when Xcode asks.
 
 Tests live in the **oneBell** scheme. Use Product > Test, or:
@@ -31,8 +31,8 @@ New Swift files dropped into `oneBell/` or `oneBellTests/` are picked up by the 
 | --- | --- |
 | Circuits | The seeded Home Circuit, marked Sample |
 | Circuit detail | 3 rounds, 60 seconds rest, five exercises with reps |
-| Start workout | Placeholder player: the first move in large type. It does not advance or log yet |
-| History | Empty state, plus a note that the free plan is local-only until Plus and Health are connected |
+| Start workout | One exercise at a time: name, reps, per side, round, next up, and a large Done button. Rest is between rounds only |
+| History | Saved workouts, including a partial log if you end early. Open a row for reps by round and bell weight |
 
 ## Architecture
 
@@ -59,7 +59,7 @@ oneBell/
   Models/                  SwiftData models, bell weight, snapshots
   Features/
     Circuits/              List and detail
-    Player/                Floor-player placeholder
+    Player/                Floor player. `WorkoutSession` is the state machine; the view only draws it
     History/               Log list placeholder
   Services/
     Library/               Seeded movements and Home Circuit
@@ -81,8 +81,8 @@ Ordering is an integer `sortOrder` on the join, not the order of a SwiftData arr
 - **Exercise** — name, movement pattern, unilateral flag, optional notes, optional reference video URL, `isCustom`. Names are unique when compared case-insensitively with surrounding whitespace ignored. `SwiftDataExerciseStore` enforces that on create and rename. A SwiftData unique constraint is not used on the name, because that upserts the existing row instead of rejecting the new one. The video field is for a later Instagram link. The library leaves it empty. Movement patterns are arm / press–row, squat / thruster, hip hinge / swing, and full body.
 - **Circuit** — name, rounds, rest between rounds (seconds), notes, and whether it was seeded.
 - **CircuitExercise** — the ordered slot: which exercise, and the target reps for each round. Unilateral exercises count those reps **per side**.
-- **WorkoutLog** — date, snapshotted circuit name, rounds completed, duration, and bell weight as a value plus kg or lb. The unit is stored, not converted. The link to `Circuit` is optional and uses a nullify delete rule, so deleting a circuit keeps the log.
-- **ExerciseResult** — snapshotted exercise name, target reps, unilateral flag, and `repsByRound` (one entry per round, same per-side rule as the prescription). Deleting a log deletes its results.
+- **WorkoutLog** — date, snapshotted circuit name, rounds completed, duration, and an optional bell weight (value plus kg or lb, not converted). `didRecordWeight` is false when the session had no single weight. The link to `Circuit` is optional and uses a nullify delete rule, so deleting a circuit keeps the log.
+- **ExerciseResult** — snapshotted exercise name, target reps, unilateral flag, `repsByRound` (one entry per round, same per-side rule as the prescription), and an optional bell weight for that exercise. Deleting a log deletes its results.
 
 `BellWeight` is the value type used when recording. `16 kg` and `53 lb` stay in the unit they were logged in.
 
@@ -102,9 +102,18 @@ Ordering is an integer `sortOrder` on the join, not the order of a SwiftData arr
 
 Stable ids (`UUID.seed`) are used for the seeded rows so a future migration can recognize them.
 
+## Workout player
+
+`WorkoutSession` is a UI-free `@Observable` model. Time comes from a `SessionClock` (`SystemSessionClock` in the app, `ManualClock` in tests), so rest and elapsed time are date differences rather than counted ticks.
+
+- One exercise at a time. **Done** stores the stepper value in `repsByRound`, starting from the target.
+- Rest runs after the last exercise of a round, for the circuit's rest seconds, except after the final round. Skip rest or add 15 seconds. At zero the next round starts with a haptic and a short system sound.
+- Pause freezes elapsed time and any rest that is in progress. The screen stays awake until you leave the player.
+- **End** asks you to save a partial log or discard it. Finishing the circuit shows a summary, then **Save** writes the `WorkoutLog` and opens History.
+- Bell weight is per exercise, prefilled from that exercise's most recent log, and can be left blank. The player does not write to Apple Health.
+
 ## Not in this pass
 
-- The real player: rest timer, advancing rounds, floor layout, and writing the log
 - Creating or editing circuits and custom exercises
 - Apple Health
 - The StoreKit purchase flow
@@ -114,4 +123,4 @@ Stable ids (`UUID.seed`) are used for the seeded rows so a future migration can 
 
 ## Tests
 
-Unit tests cover the library and the Home Circuit prescription, rep and weight formatting, the service stubs, seeding (including that it does not insert twice), step order, duplicate exercise names (including case and whitespace variants), and a workout log that keeps its bell unit and circuit name after the circuit is deleted. They are iOS unit tests hosted in the app, because the SwiftData models live in the app target.
+Unit tests cover the library and the Home Circuit prescription, rep and weight formatting, the service stubs, seeding, step order, duplicate exercise names, workout logs, and the player session: round order, rest only between rounds, skip rest, +15 seconds, pause, rep edits, early end, and weight prefill from the latest log. They are iOS unit tests hosted in the app, because the SwiftData models live in the app target.

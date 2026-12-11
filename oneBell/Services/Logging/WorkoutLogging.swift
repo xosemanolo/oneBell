@@ -6,4 +6,6 @@ import Foundation
 protocol WorkoutLogging {
     func record(_ draft: WorkoutLogDraft) throws -> WorkoutLogSnapshot
     func recent(limit: Int) throws -> [WorkoutLogSnapshot]
+    /// Weight from the latest log that included this exercise, if that log recorded one.
+    func lastWeight(forExerciseID id: UUID) throws -> BellWeight?
 }

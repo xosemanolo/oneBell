@@ -2,10 +2,13 @@ import SwiftData
 import SwiftUI
 
 struct CircuitsListView: View {
+    var onWorkoutSaved: () -> Void = {}
+
     @Query(sort: [SortDescriptor(\Circuit.name)]) private var circuits: [Circuit]
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if circuits.isEmpty {
                     ContentUnavailableView(
@@ -15,15 +18,23 @@ struct CircuitsListView: View {
                     )
                 } else {
                     List(circuits) { circuit in
-                        NavigationLink {
-                            CircuitDetailView(circuit: circuit)
-                        } label: {
+                        NavigationLink(value: circuit.uuid) {
                             CircuitRow(circuit: circuit)
                         }
                     }
                 }
             }
             .navigationTitle("Circuits")
+            .navigationDestination(for: UUID.self) { id in
+                if let circuit = circuits.first(where: { $0.uuid == id }) {
+                    CircuitDetailView(circuit: circuit) { saved in
+                        path = NavigationPath()
+                        if saved {
+                            onWorkoutSaved()
+                        }
+                    }
+                }
+            }
         }
     }
 }

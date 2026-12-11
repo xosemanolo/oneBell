@@ -30,7 +30,8 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
                 exerciseName: item.exerciseName,
                 targetReps: item.targetReps,
                 isUnilateral: item.isUnilateral,
-                repsByRound: item.repsByRound
+                repsByRound: item.repsByRound,
+                bellWeight: item.bellWeight
             )
             context.insert(result)
             if let exerciseID = item.exerciseID {
@@ -50,6 +51,26 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
         )
         descriptor.fetchLimit = limit
         return try context.fetch(descriptor).map { $0.snapshot() }
+    }
+
+    func lastWeight(forExerciseID id: UUID) throws -> BellWeight? {
+        var descriptor = FetchDescriptor<WorkoutLog>(
+            sortBy: [SortDescriptor(\.performedAt, order: .reverse)]
+        )
+        let logs = try context.fetch(descriptor)
+        for log in logs {
+            guard let result = log.orderedResults.first(where: { $0.exercise?.uuid == id }) else {
+                continue
+            }
+            if let weight = result.bellWeight {
+                return weight
+            }
+            if log.didRecordWeight, log.weightValue > 0 {
+                return log.bellWeight
+            }
+            return nil
+        }
+        return nil
     }
 
     private func circuit(id: UUID) throws -> Circuit? {

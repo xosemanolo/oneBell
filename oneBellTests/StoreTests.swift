@@ -229,6 +229,61 @@ final class StoreTests: XCTestCase {
     }
 
     @MainActor
+    func testLastWeightComesFromTheMostRecentLogForThatExercise() throws {
+        let context = try makeContext()
+        try SeedService.seedIfNeeded(in: context)
+        let exercises = try context.fetch(FetchDescriptor<Exercise>())
+        let halo = try XCTUnwrap(exercises.first { $0.name == "Halo" })
+        let squat = try XCTUnwrap(exercises.first { $0.name == "Goblet Squat" })
+        let store = SwiftDataWorkoutLogStore(context: context)
+
+        _ = try store.record(log(exercise: halo, at: 1_000, logWeight: BellWeight(value: 16, unit: .kilograms), resultWeight: nil))
+        _ = try store.record(log(exercise: squat, at: 1_000, logWeight: BellWeight(value: 20, unit: .kilograms), resultWeight: nil))
+        XCTAssertEqual(try store.lastWeight(forExerciseID: halo.uuid), BellWeight(value: 16, unit: .kilograms))
+
+        _ = try store.record(log(
+            exercise: halo,
+            at: 2_000,
+            logWeight: BellWeight(value: 16, unit: .kilograms),
+            resultWeight: BellWeight(value: 24, unit: .kilograms)
+        ))
+        XCTAssertEqual(try store.lastWeight(forExerciseID: halo.uuid), BellWeight(value: 24, unit: .kilograms))
+        XCTAssertEqual(try store.lastWeight(forExerciseID: squat.uuid), BellWeight(value: 20, unit: .kilograms))
+
+        _ = try store.record(log(exercise: halo, at: 3_000, logWeight: nil, resultWeight: nil))
+        XCTAssertNil(try store.lastWeight(forExerciseID: halo.uuid))
+        XCTAssertEqual(try store.lastWeight(forExerciseID: squat.uuid), BellWeight(value: 20, unit: .kilograms))
+    }
+
+    @MainActor
+    private func log(
+        exercise: Exercise,
+        at time: TimeInterval,
+        logWeight: BellWeight?,
+        resultWeight: BellWeight?
+    ) -> WorkoutLogDraft {
+        WorkoutLogDraft(
+            circuitID: nil,
+            circuitName: "Weight",
+            performedAt: Date(timeIntervalSince1970: time),
+            roundsCompleted: 1,
+            durationSeconds: 60,
+            bellWeight: logWeight,
+            results: [
+                ExerciseResultDraft(
+                    exerciseID: exercise.uuid,
+                    exerciseName: exercise.name,
+                    sortOrder: 0,
+                    targetReps: 10,
+                    repsByRound: [10],
+                    isUnilateral: exercise.isUnilateral,
+                    bellWeight: resultWeight
+                ),
+            ]
+        )
+    }
+
+    @MainActor
     private func draft(name: String) -> ExerciseDraft {
         ExerciseDraft(name: name, movementType: .hipHingeSwing, isUnilateral: true)
     }

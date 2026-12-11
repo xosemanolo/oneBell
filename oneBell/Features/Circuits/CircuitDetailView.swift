@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CircuitDetailView: View {
     let circuit: Circuit
+    var onWorkoutFinished: (Bool) -> Void = { _ in }
 
     var body: some View {
         List {
@@ -44,7 +45,7 @@ struct CircuitDetailView: View {
         .navigationTitle(circuit.name)
         .safeAreaInset(edge: .bottom) {
             NavigationLink {
-                WorkoutPlayerView(circuit: circuit)
+                WorkoutPlayerView(circuit: circuit, onFinished: onWorkoutFinished)
             } label: {
                 Text("Start workout")
                     .font(.headline)

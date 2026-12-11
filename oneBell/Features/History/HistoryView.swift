@@ -18,7 +18,11 @@ struct HistoryView: View {
                     )
                 } else {
                     List(logs) { log in
-                        HistoryRow(log: log)
+                        NavigationLink {
+                            HistoryDetailView(log: log)
+                        } label: {
+                            HistoryRow(log: log)
+                        }
                     }
                 }
             }
@@ -52,9 +56,61 @@ private struct HistoryRow: View {
             Text(log.performedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text("\(log.bellWeight.formatted) · \(log.roundsCompleted) rounds · \(DurationFormat.clock(log.durationSeconds))")
+            Text(detailLine)
                 .font(.subheadline)
         }
         .padding(.vertical, 4)
+    }
+
+    private var detailLine: String {
+        let rounds = "\(log.roundsCompleted) rounds"
+        let duration = DurationFormat.clock(log.durationSeconds)
+        if let weight = log.weightSummary {
+            return "\(weight) · \(rounds) · \(duration)"
+        }
+        return "\(rounds) · \(duration)"
+    }
+}
+
+private struct HistoryDetailView: View {
+    let log: WorkoutLog
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent("Rounds", value: "\(log.roundsCompleted)")
+                LabeledContent("Duration", value: DurationFormat.clock(log.durationSeconds))
+                if let weight = log.weightSummary {
+                    LabeledContent("Bell", value: weight)
+                }
+            }
+            Section("Exercises") {
+                ForEach(log.orderedResults) { result in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(result.exerciseName)
+                            Spacer()
+                            if let weight = result.bellWeight {
+                                Text(weight.formatted)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Text(repsLine(result))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+        .navigationTitle(log.circuitName)
+    }
+
+    private func repsLine(_ result: ExerciseResult) -> String {
+        let numbers = result.repsByRound.map(String.init).joined(separator: ", ")
+        if result.isUnilateral {
+            return "\(numbers) per side"
+        }
+        return numbers
     }
 }
