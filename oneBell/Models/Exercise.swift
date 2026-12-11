@@ -1,0 +1,47 @@
+import Foundation
+import SwiftData
+
+@Model
+final class Exercise {
+    @Attribute(.unique) var uuid: UUID
+    @Attribute(.unique) var name: String
+    var movementType: MovementType
+    /// When true, `targetReps` on a circuit step is counted per side.
+    var isUnilateral: Bool
+    var notes: String?
+    /// Reserved for a reference clip, such as an Instagram link. Not fetched by the app.
+    var referenceVideoURL: String?
+    var isCustom: Bool
+    var createdAt: Date
+
+    @Relationship(deleteRule: .nullify, inverse: \CircuitExercise.exercise)
+    var steps: [CircuitExercise] = []
+
+    @Relationship(deleteRule: .nullify, inverse: \ExerciseResult.exercise)
+    var results: [ExerciseResult] = []
+
+    init(
+        uuid: UUID = UUID(),
+        name: String,
+        movementType: MovementType,
+        isUnilateral: Bool,
+        notes: String? = nil,
+        referenceVideoURL: String? = nil,
+        isCustom: Bool = false,
+        createdAt: Date = .now
+    ) {
+        self.uuid = uuid
+        self.name = name
+        self.movementType = movementType
+        self.isUnilateral = isUnilateral
+        self.notes = notes
+        self.referenceVideoURL = referenceVideoURL
+        self.isCustom = isCustom
+        self.createdAt = createdAt
+    }
+
+    var referenceVideo: URL? {
+        get { referenceVideoURL.flatMap(URL.init(string:)) }
+        set { referenceVideoURL = newValue?.absoluteString }
+    }
+}
