@@ -218,4 +218,29 @@ final class CircuitBuilderTests: XCTestCase {
         XCTAssertEqual(storedLink.host, "instagram.com")
         XCTAssertTrue(created.isCustom)
     }
+
+    @MainActor
+    func testDetailSettingsSaveRoundsAndRestForThePlayer() throws {
+        let context = try makeContext()
+        try SeedService.seedIfNeeded(in: context)
+        let home = try XCTUnwrap(try context.fetch(FetchDescriptor<Circuit>()).first { $0.name == "Home Circuit" })
+        XCTAssertEqual(home.rounds, 3)
+        XCTAssertEqual(home.restBetweenRounds, 60)
+
+        let store = SwiftDataCircuitStore(context: context)
+        try store.updateSessionSettings(home, rounds: 5, restBetweenRounds: 45)
+        XCTAssertEqual(home.rounds, 5)
+        XCTAssertEqual(home.restBetweenRounds, 45)
+
+        let reloaded = try XCTUnwrap(try context.fetch(FetchDescriptor<Circuit>()).first { $0.uuid == home.uuid })
+        XCTAssertEqual(reloaded.rounds, 5)
+        XCTAssertEqual(reloaded.restBetweenRounds, 45)
+        let plan = WorkoutPlan.make(circuit: reloaded) { _ in nil }
+        XCTAssertEqual(plan.rounds, 5)
+        XCTAssertEqual(plan.restSeconds, 45)
+
+        try store.updateSessionSettings(home, rounds: 99, restBetweenRounds: -10)
+        XCTAssertEqual(home.rounds, 10)
+        XCTAssertEqual(home.restBetweenRounds, 0)
+    }
 }

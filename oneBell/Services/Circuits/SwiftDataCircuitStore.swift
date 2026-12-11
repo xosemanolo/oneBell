@@ -104,6 +104,13 @@ final class SwiftDataCircuitStore {
         return circuit.uuid
     }
 
+    /// Persists rounds and rest immediately. The detail screen uses this so Start sees the new values.
+    func updateSessionSettings(_ circuit: Circuit, rounds: Int, restBetweenRounds: Int) throws {
+        circuit.rounds = CircuitLimits.clampedRounds(rounds)
+        circuit.restBetweenRounds = CircuitLimits.clampedRest(restBetweenRounds)
+        try context.save()
+    }
+
     @discardableResult
     func duplicate(_ circuit: Circuit) throws -> Circuit {
         let copy = Circuit(

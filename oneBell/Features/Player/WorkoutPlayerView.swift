@@ -304,6 +304,8 @@ private struct ExercisePlayerPage: View {
                 .frame(width: 64, height: 64)
         }
         .buttonStyle(.bordered)
+        .tint(Color.oneBellPrimary)
+        .foregroundStyle(Color.oneBellPrimary)
         .accessibilityLabel(label)
     }
 }
