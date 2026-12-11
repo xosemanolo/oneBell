@@ -43,6 +43,7 @@ struct ExerciseResultSnapshot: Codable, Hashable, Identifiable, Sendable {
     var targetReps: Int
     var repsByRound: [Int]
     var isUnilateral: Bool
+    var bellWeight: BellWeight?
 }
 
 struct WorkoutLogSnapshot: Codable, Hashable, Identifiable, Sendable {
@@ -53,6 +54,7 @@ struct WorkoutLogSnapshot: Codable, Hashable, Identifiable, Sendable {
     var roundsCompleted: Int
     var durationSeconds: Int
     var bellWeight: BellWeight
+    var didRecordWeight: Bool
     var results: [ExerciseResultSnapshot]
 }
 
@@ -63,6 +65,7 @@ struct ExerciseResultDraft: Codable, Hashable, Sendable {
     var targetReps: Int
     var repsByRound: [Int]
     var isUnilateral: Bool
+    var bellWeight: BellWeight? = nil
 }
 
 struct WorkoutLogDraft: Codable, Hashable, Sendable {
@@ -71,11 +74,12 @@ struct WorkoutLogDraft: Codable, Hashable, Sendable {
     var performedAt: Date
     var roundsCompleted: Int
     var durationSeconds: Int
-    var bellWeight: BellWeight
+    /// Nil when the workout has no single bell weight (none entered, or exercises disagreed).
+    var bellWeight: BellWeight?
     var results: [ExerciseResultDraft]
 
     func validate() throws {
-        if bellWeight.value <= 0 {
+        if let bellWeight, bellWeight.value <= 0 {
             throw LogValidationError.nonPositiveWeight
         }
         if durationSeconds < 0 {
@@ -150,7 +154,8 @@ extension ExerciseResult {
             exerciseName: exerciseName,
             targetReps: targetReps,
             repsByRound: repsByRound,
-            isUnilateral: isUnilateral
+            isUnilateral: isUnilateral,
+            bellWeight: bellWeight
         )
     }
 }
@@ -165,6 +170,7 @@ extension WorkoutLog {
             roundsCompleted: roundsCompleted,
             durationSeconds: durationSeconds,
             bellWeight: bellWeight,
+            didRecordWeight: didRecordWeight,
             results: orderedResults.map { $0.snapshot() }
         )
     }

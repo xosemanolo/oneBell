@@ -17,6 +17,20 @@ final class FormattingTests: XCTestCase {
         XCTAssertEqual(DurationFormat.clock(30 * 60), "30 min")
     }
 
+    func testRestLabelAndCircuitBounds() {
+        XCTAssertEqual(DurationFormat.countdown(0), "0:00")
+        XCTAssertEqual(DurationFormat.countdown(60), "1:00")
+        XCTAssertEqual(DurationFormat.countdown(75), "1:15")
+        XCTAssertEqual(DurationFormat.countdown(300), "5:00")
+        XCTAssertEqual(CircuitLimits.clampedRounds(0), 1)
+        XCTAssertEqual(CircuitLimits.clampedRounds(3), 3)
+        XCTAssertEqual(CircuitLimits.clampedRounds(11), 10)
+        XCTAssertEqual(CircuitLimits.clampedRest(-1), 0)
+        XCTAssertEqual(CircuitLimits.clampedRest(60), 60)
+        XCTAssertEqual(CircuitLimits.clampedRest(301), 300)
+        XCTAssertEqual(CircuitLimits.restStep, 15)
+    }
+
     func testSeedIdentifiersAreStable() {
         XCTAssertEqual(
             UUID.seed("C1EC0011", 1).uuidString,

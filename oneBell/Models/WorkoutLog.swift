@@ -11,6 +11,8 @@ final class WorkoutLog {
     var durationSeconds: Int
     var weightValue: Double
     var weightUnit: WeightUnit
+    /// False when the session was saved with no bell weight. Existing logs default to true.
+    var didRecordWeight: Bool = true
 
     var circuit: Circuit?
 
@@ -23,15 +25,22 @@ final class WorkoutLog {
         circuitName: String,
         roundsCompleted: Int,
         durationSeconds: Int,
-        bellWeight: BellWeight
+        bellWeight: BellWeight?
     ) {
         self.uuid = uuid
         self.performedAt = performedAt
         self.circuitName = circuitName
         self.roundsCompleted = roundsCompleted
         self.durationSeconds = durationSeconds
-        self.weightValue = bellWeight.value
-        self.weightUnit = bellWeight.unit
+        if let bellWeight, bellWeight.value > 0 {
+            self.weightValue = bellWeight.value
+            self.weightUnit = bellWeight.unit
+            self.didRecordWeight = true
+        } else {
+            self.weightValue = 0
+            self.weightUnit = .kilograms
+            self.didRecordWeight = false
+        }
     }
 
     var bellWeight: BellWeight {
@@ -40,6 +49,23 @@ final class WorkoutLog {
             weightValue = newValue.value
             weightUnit = newValue.unit
         }
+    }
+
+    /// One weight if every completed exercise used it, "Mixed" when they differ, otherwise the log-level weight.
+    var weightSummary: String? {
+        let completed = orderedResults.filter { !$0.repsByRound.isEmpty }
+        let weights = completed.map(\.bellWeight)
+        let present = weights.compactMap { $0 }
+        if !completed.isEmpty {
+            if present.isEmpty {
+                return didRecordWeight && weightValue > 0 ? bellWeight.formatted : nil
+            }
+            if present.count != weights.count || Set(present).count > 1 {
+                return "Mixed"
+            }
+            return present[0].formatted
+        }
+        return didRecordWeight && weightValue > 0 ? bellWeight.formatted : nil
     }
 
     var orderedResults: [ExerciseResult] {

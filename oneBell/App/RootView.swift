@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var phase: Phase = .loading
+    @State private var selectedTab = 0
 
     var body: some View {
         Group {
@@ -11,15 +12,17 @@ struct RootView: View {
             case .loading:
                 ProgressView("Loading")
             case .ready:
-                TabView {
-                    CircuitsListView()
+                TabView(selection: $selectedTab) {
+                    CircuitsListView(onWorkoutSaved: { selectedTab = 1 })
                         .tabItem {
                             Label("Circuits", systemImage: "list.bullet")
                         }
+                        .tag(0)
                     HistoryView()
                         .tabItem {
                             Label("History", systemImage: "clock")
                         }
+                        .tag(1)
                 }
             case .failed(let message):
                 ContentUnavailableView(
