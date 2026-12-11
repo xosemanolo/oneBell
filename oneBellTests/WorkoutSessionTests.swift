@@ -221,7 +221,8 @@ final class WorkoutSessionTests: XCTestCase {
                     name: "Swing",
                     targetReps: 10,
                     isUnilateral: true,
-                    prefilledWeight: BellWeight(value: 16, unit: .kilograms)
+                    prefilledWeight: BellWeight(value: 16, unit: .kilograms),
+                    referenceVideoURL: nil
                 ),
                 WorkoutPlan.Step(
                     id: UUID(),

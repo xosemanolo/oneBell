@@ -14,3 +14,11 @@ enum CircuitLimits {
         min(max(value, restSeconds.lowerBound), restSeconds.upperBound)
     }
 }
+
+enum StepLimits {
+    static let reps = 1...50
+
+    static func clampedReps(_ value: Int) -> Int {
+        min(max(value, reps.lowerBound), reps.upperBound)
+    }
+}

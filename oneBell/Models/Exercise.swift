@@ -12,7 +12,7 @@ final class Exercise {
     /// When true, `targetReps` on a circuit step is counted per side.
     var isUnilateral: Bool
     var notes: String?
-    /// Reserved for a reference clip, such as an Instagram link. Not fetched by the app.
+    /// Optional http or https clip, such as an Instagram reel. Opened in Safari from the detail screen and the player.
     var referenceVideoURL: String?
     var isCustom: Bool
     var createdAt: Date

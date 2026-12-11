@@ -4,20 +4,33 @@ import SwiftUI
 struct CircuitDetailView: View {
     let circuit: Circuit
     var onWorkoutFinished: (Bool) -> Void = { _ in }
+    var onDuplicated: (UUID) -> Void = { _ in }
+    var onDeleted: () -> Void = {}
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openURL) private var openURL
+    @State private var editing = false
+    @State private var confirmingDelete = false
+    @State private var actionError: String?
+
+    private var canStart: Bool { !circuit.orderedSteps.isEmpty }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                settings
+                VStack(alignment: .leading, spacing: 8) {
+                    LabeledContent("Rounds", value: "\(circuit.rounds)")
+                    LabeledContent(
+                        "Rest between rounds",
+                        value: DurationFormat.countdown(TimeInterval(circuit.restBetweenRounds))
+                    )
+                }
                 exercises
                 if !circuit.notes.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Notes")
                             .font(.headline)
                         Text(circuit.notes)
-                            .font(.body)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -26,9 +39,17 @@ struct CircuitDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(circuit.name)
-        .onAppear {
-            circuit.rounds = CircuitLimits.clampedRounds(circuit.rounds)
-            circuit.restBetweenRounds = CircuitLimits.clampedRest(circuit.restBetweenRounds)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    Button("Duplicate") { duplicate() }
+                    Button("Delete", role: .destructive) { confirmingDelete = true }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("More")
+                Button("Edit") { editing = true }
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             NavigationLink {
@@ -39,26 +60,28 @@ struct CircuitDetailView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .disabled(!canStart)
             .padding()
             .background(.bar)
         }
-    }
-
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Stepper(value: roundsBinding, in: CircuitLimits.rounds) {
-                settingRow("Rounds", value: "\(circuit.rounds)")
+        .sheet(isPresented: $editing) {
+            NavigationStack {
+                CircuitEditorView(draft: CircuitDraft(circuit: circuit))
             }
-            Stepper(
-                value: restBinding,
-                in: CircuitLimits.restSeconds,
-                step: CircuitLimits.restStep
-            ) {
-                settingRow(
-                    "Rest between rounds",
-                    value: DurationFormat.countdown(TimeInterval(circuit.restBetweenRounds))
-                )
-            }
+        }
+        .alert("Delete this circuit?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) { deleteCircuit() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Workouts you already logged stay in History.")
+        }
+        .alert("Couldn't update the circuit", isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(actionError ?? "")
         }
     }
 
@@ -66,6 +89,10 @@ struct CircuitDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Exercises")
                 .font(.headline)
+            if circuit.orderedSteps.isEmpty {
+                Text("No exercises yet. Edit the circuit to add some.")
+                    .foregroundStyle(.secondary)
+            }
             ForEach(circuit.orderedSteps) { step in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(step.sortOrder + 1)")
@@ -83,6 +110,10 @@ struct CircuitDetailView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
+                        if let url = ReferenceLink.url(from: step.exercise?.referenceVideoURL) {
+                            Button("Watch form") { openURL(url) }
+                                .font(.subheadline.weight(.semibold))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(step.repsLabel)
@@ -93,35 +124,22 @@ struct CircuitDetailView: View {
         }
     }
 
-    private func settingRow(_ title: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-            Spacer(minLength: 12)
-            Text(value)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+    private func duplicate() {
+        do {
+            let copy = try SwiftDataCircuitStore(context: modelContext).duplicate(circuit)
+            onDuplicated(copy.uuid)
+        } catch {
+            actionError = error.localizedDescription
         }
-        .accessibilityElement(children: .combine)
     }
 
-    private var roundsBinding: Binding<Int> {
-        Binding(
-            get: { circuit.rounds },
-            set: { newValue in
-                circuit.rounds = CircuitLimits.clampedRounds(newValue)
-                try? modelContext.save()
-            }
-        )
-    }
-
-    private var restBinding: Binding<Int> {
-        Binding(
-            get: { circuit.restBetweenRounds },
-            set: { newValue in
-                circuit.restBetweenRounds = CircuitLimits.clampedRest(newValue)
-                try? modelContext.save()
-            }
-        )
+    private func deleteCircuit() {
+        do {
+            try SwiftDataCircuitStore(context: modelContext).delete(circuit)
+            onDeleted()
+        } catch {
+            actionError = error.localizedDescription
+        }
     }
 }
 

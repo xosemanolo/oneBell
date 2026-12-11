@@ -6,6 +6,7 @@ struct CircuitsListView: View {
 
     @Query(sort: [SortDescriptor(\Circuit.name)]) private var circuits: [Circuit]
     @State private var path = NavigationPath()
+    @State private var creating = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -25,6 +26,16 @@ struct CircuitsListView: View {
                 }
             }
             .navigationTitle("Circuits")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        creating = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("New circuit")
+                }
+            }
             .navigationDestination(for: UUID.self) { id in
                 if let circuit = circuits.first(where: { $0.uuid == id }) {
                     CircuitDetailView(circuit: circuit) { saved in
@@ -32,6 +43,18 @@ struct CircuitsListView: View {
                         if saved {
                             onWorkoutSaved()
                         }
+                    } onDuplicated: { copyID in
+                        path.append(copyID)
+                    } onDeleted: {
+                        path = NavigationPath()
+                    }
+                }
+            }
+            .sheet(isPresented: $creating) {
+                NavigationStack {
+                    CircuitEditorView(draft: CircuitDraft.newCircuit()) { id in
+                        creating = false
+                        path.append(id)
                     }
                 }
             }

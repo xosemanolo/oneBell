@@ -62,7 +62,8 @@ enum SeedService {
             let row = CircuitExercise(
                 uuid: step.id,
                 sortOrder: offset,
-                targetReps: step.targetReps
+                targetReps: step.targetReps,
+                countsPerSide: exercise.isUnilateral
             )
             context.insert(row)
             row.exercise = exercise

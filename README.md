@@ -10,7 +10,7 @@ You need Xcode 16 or later (a current Xcode is fine). The project uses synchroni
 
 1. Open `oneBell.xcodeproj`.
 2. Select the **oneBell** scheme and an iPhone simulator.
-3. Run. The Circuits tab shows **Home Circuit**. Open it, scroll the exercises, and change rounds (1–10) or rest (0–5:00, in 15 second steps) before **Start workout**. Tap **Done** through the moves. Rest between rounds uses the value you set. Saving the workout switches to History.
+3. Run. The Circuits tab shows **Home Circuit**. Tap **+** for a new circuit, or open one and tap **Edit**. Name, rounds, rest, and exercises are a draft until you tap **Save**. **Start workout** stays pinned at the bottom.
 4. The bundle id is the placeholder `com.example.onebell` (tests use `com.example.onebell.tests`). Change both in the target's Signing & Capabilities before you ship. A simulator run does not need a development team. A device build does: pick your team when Xcode asks.
 
 Tests live in the **oneBell** scheme. Use Product > Test, or:
@@ -66,6 +66,7 @@ oneBell/
     Persistence/           Model container and first-launch seed
     Logging/               WorkoutLogging + SwiftData implementation
     Exercises/             ExerciseStoring; duplicate names are rejected here
+    Circuits/              Circuit drafts: save, duplicate, and delete
     Health/                HealthStoreServing
     Subscriptions/         SubscriptionServing and the Plus placeholder
     Generator/             CircuitGenerating

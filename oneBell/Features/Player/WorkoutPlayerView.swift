@@ -137,6 +137,7 @@ struct WorkoutPlayerView: View {
 
 private struct ExercisePlayerPage: View {
     let session: WorkoutSession
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ZStack {
@@ -158,6 +159,10 @@ private struct ExercisePlayerPage: View {
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)
+                if let url = session.currentStep?.watchURL {
+                    Button("Watch form") { openURL(url) }
+                        .font(.subheadline.weight(.semibold))
+                }
                 repsBlock
                 weightBlock
                 Text(session.nextUpText ?? "")

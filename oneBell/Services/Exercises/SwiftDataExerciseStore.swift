@@ -11,6 +11,7 @@ final class SwiftDataExerciseStore: ExerciseStoring {
 
     func create(_ draft: ExerciseDraft) throws -> ExerciseSnapshot {
         let name = try ExerciseName.canonical(draft.name)
+        let referenceVideoURL = try ReferenceLink.parse(draft.referenceVideoURL)?.absoluteString
         try rejectDuplicate(name, ignoring: nil)
 
         let exercise = Exercise(
@@ -18,7 +19,7 @@ final class SwiftDataExerciseStore: ExerciseStoring {
             movementType: draft.movementType,
             isUnilateral: draft.isUnilateral,
             notes: draft.notes,
-            referenceVideoURL: draft.referenceVideoURL,
+            referenceVideoURL: referenceVideoURL,
             isCustom: draft.isCustom
         )
         context.insert(exercise)
