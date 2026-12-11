@@ -53,7 +53,7 @@ final class SwiftDataCircuitStore {
     private func write(_ draft: CircuitDraft) throws -> UUID {
         let circuit: Circuit
         if let existingID = draft.originalCircuitID {
-            guard let existing = try circuit(id: existingID) else {
+            guard let existing = try fetchCircuit(id: existingID) else {
                 throw CircuitSaveError.missingCircuit
             }
             circuit = existing
@@ -73,7 +73,7 @@ final class SwiftDataCircuitStore {
         let existingSteps = Dictionary(uniqueKeysWithValues: circuit.steps.map { ($0.uuid, $0) })
         var retained = Set<UUID>()
         for (index, step) in draft.steps.enumerated() {
-            guard let exercise = try exercise(id: step.exerciseID) else {
+            guard let exercise = try fetchExercise(id: step.exerciseID) else {
                 throw CircuitSaveError.missingExercise
             }
             let reps = StepLimits.clampedReps(step.targetReps)
@@ -133,11 +133,11 @@ final class SwiftDataCircuitStore {
         try context.save()
     }
 
-    private func circuit(id: UUID) throws -> Circuit? {
+    private func fetchCircuit(id: UUID) throws -> Circuit? {
         try context.fetch(FetchDescriptor<Circuit>()).first { $0.uuid == id }
     }
 
-    private func exercise(id: UUID) throws -> Exercise? {
+    private func fetchExercise(id: UUID) throws -> Exercise? {
         try context.fetch(FetchDescriptor<Exercise>()).first { $0.uuid == id }
     }
 }
