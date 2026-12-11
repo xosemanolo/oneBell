@@ -135,10 +135,16 @@ enum HealthSummaryCopy {
 /// Missing key means on, so the first saved workout can ask for Health.
 struct HealthSavingPreference: Sendable {
     static let storageKey = "saveWorkoutsToAppleHealth"
-    var defaults: UserDefaults
+    /// `nil` uses `UserDefaults.standard`. A name opens that suite when the value is read or written.
+    var suiteName: String?
 
     static var standard: HealthSavingPreference {
-        HealthSavingPreference(defaults: .standard)
+        HealthSavingPreference(suiteName: nil)
+    }
+
+    private var defaults: UserDefaults {
+        guard let suiteName else { return .standard }
+        return UserDefaults(suiteName: suiteName) ?? .standard
     }
 
     var isEnabled: Bool {

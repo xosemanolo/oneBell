@@ -83,10 +83,10 @@ final class HealthKitTests: XCTestCase {
             return XCTFail("Could not open a defaults suite")
         }
         defaults.removePersistentDomain(forName: name)
-        let preference = HealthSavingPreference(defaults: defaults)
+        let preference = HealthSavingPreference(suiteName: name)
         XCTAssertTrue(preference.isEnabled)
         preference.isEnabled = false
-        XCTAssertFalse(HealthSavingPreference(defaults: defaults).isEnabled)
+        XCTAssertFalse(HealthSavingPreference(suiteName: name).isEnabled)
     }
 
     @MainActor

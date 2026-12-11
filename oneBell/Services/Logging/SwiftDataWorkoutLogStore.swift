@@ -62,7 +62,7 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
     }
 
     func lastWeight(forExerciseID id: UUID) throws -> BellWeight? {
-        var descriptor = FetchDescriptor<WorkoutLog>(
+        let descriptor = FetchDescriptor<WorkoutLog>(
             sortBy: [SortDescriptor(\.performedAt, order: .reverse)]
         )
         let logs = try context.fetch(descriptor)
