@@ -45,8 +45,16 @@ enum OneBellTheme {
         navigation.backgroundColor = RGBComponents(hex: 0xF5F7FB).uiColor
         navigation.shadowColor = RGBComponents(hex: 0xE2E8F0).uiColor
         let title = RGBComponents(hex: 0x0B1F44).uiColor
-        navigation.titleTextAttributes = [.foregroundColor: title]
-        navigation.largeTitleTextAttributes = [.foregroundColor: title]
+        var inline: [NSAttributedString.Key: Any] = [.foregroundColor: title]
+        var large: [NSAttributedString.Key: Any] = [.foregroundColor: title]
+        if let font = UIFont(name: OneBellFont.semiBoldName, size: OneBellMetrics.cardTitleSize) {
+            inline[.font] = font
+        }
+        if let font = UIFont(name: OneBellFont.extraBoldName, size: OneBellMetrics.heroSize) {
+            large[.font] = font
+        }
+        navigation.titleTextAttributes = inline
+        navigation.largeTitleTextAttributes = large
         UINavigationBar.appearance().standardAppearance = navigation
         UINavigationBar.appearance().scrollEdgeAppearance = navigation
         UINavigationBar.appearance().compactAppearance = navigation

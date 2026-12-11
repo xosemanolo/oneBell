@@ -32,7 +32,7 @@ struct ExercisePickerView: View {
                     HStack(alignment: .center, spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(exercise.name)
-                                .font(.body.weight(.semibold))
+                                .font(OneBellFont.cardTitle)
                                 .foregroundStyle(Color.oneBellNavy)
                             Text(exercise.movementType.title)
                                 .font(.subheadline)

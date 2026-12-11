@@ -27,17 +27,19 @@ struct CircuitDetailView: View {
                 }
                 .foregroundStyle(Color.oneBellNavy)
                 .oneBellCard()
+                .oneBellAppear(index: 0)
                 exercises
                 if !circuit.notes.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Notes")
-                            .font(.headline)
+                            .font(OneBellFont.section)
                             .foregroundStyle(Color.oneBellNavy)
                         Text(circuit.notes)
                             .foregroundStyle(Color.oneBellNavy)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .oneBellCard()
+                    .oneBellAppear(index: 2)
                 }
             }
             .padding()
@@ -100,7 +102,8 @@ struct CircuitDetailView: View {
     private var exercises: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Exercises")
-                .font(.headline)
+                .font(OneBellFont.section)
+                .foregroundStyle(Color.oneBellNavy)
             if circuit.orderedSteps.isEmpty {
                 Text("No exercises yet. Edit the circuit to add some.")
                     .foregroundStyle(Color.oneBellSlate)
@@ -108,12 +111,12 @@ struct CircuitDetailView: View {
             ForEach(circuit.orderedSteps) { step in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(step.sortOrder + 1)")
-                        .font(.headline)
+                        .font(OneBellFont.cardTitle)
                         .foregroundStyle(Color.oneBellSlate)
                         .frame(minWidth: 24, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(step.exercise?.name ?? "Removed exercise")
-                            .font(.body)
+                            .font(OneBellFont.cardTitle)
                             .foregroundStyle(Color.oneBellNavy)
                         Text(step.exercise?.movementType.title ?? "")
                             .font(.subheadline)
@@ -138,6 +141,7 @@ struct CircuitDetailView: View {
             }
         }
         .oneBellCard()
+        .oneBellAppear(index: 1)
     }
 
     private func duplicate() {
