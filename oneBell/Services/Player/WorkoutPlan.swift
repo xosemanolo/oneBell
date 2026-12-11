@@ -10,6 +10,11 @@ struct WorkoutPlan: Equatable, Sendable {
         var targetReps: Int
         var isUnilateral: Bool
         var prefilledWeight: BellWeight?
+        var referenceVideoURL: String? = nil
+
+        var watchURL: URL? {
+            ReferenceLink.url(from: referenceVideoURL)
+        }
     }
 
     var circuitID: UUID?
@@ -31,9 +36,10 @@ struct WorkoutPlan: Equatable, Sendable {
                     id: step.uuid,
                     exerciseID: exerciseID,
                     name: step.exercise?.name ?? "Removed exercise",
-                    targetReps: step.targetReps,
-                    isUnilateral: step.exercise?.isUnilateral ?? false,
-                    prefilledWeight: exerciseID.flatMap(weight)
+                    targetReps: StepLimits.clampedReps(step.targetReps),
+                    isUnilateral: step.resolvedCountsPerSide,
+                    prefilledWeight: exerciseID.flatMap(weight),
+                    referenceVideoURL: step.exercise?.referenceVideoURL
                 )
             }
         )

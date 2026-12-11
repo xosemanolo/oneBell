@@ -16,20 +16,16 @@ struct WorkoutPlayerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.oneBellOffWhite.ignoresSafeArea()
             if let session {
                 player(session)
             } else {
                 ProgressView()
-                    .tint(.white)
+                    .tint(Color.oneBellPrimary)
             }
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .tabBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbarBackground(Color.black, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .preferredColorScheme(.dark)
         .modifier(KeepScreenAwake())
         .task {
             guard session == nil else { return }
@@ -47,16 +43,25 @@ struct WorkoutPlayerView: View {
                 tick()
             }
         }
-        .alert("End workout?", isPresented: $confirmEnd) {
-            if session?.hasCompletedSet == true {
-                Button("Save workout") { save() }
+        .overlay {
+            if confirmEnd {
+                OneBellWarningDialog(
+                    title: "End workout?",
+                    message: session?.hasCompletedSet == true
+                        ? "Save the sets you've finished, or discard them."
+                        : "Nothing is logged yet.",
+                    confirmTitle: session?.hasCompletedSet == true ? "Save workout" : "Discard",
+                    onConfirm: {
+                        confirmEnd = false
+                        if session?.hasCompletedSet == true {
+                            save()
+                        } else {
+                            onFinished(false)
+                        }
+                    },
+                    onCancel: { confirmEnd = false }
+                )
             }
-            Button("Discard", role: .destructive) { onFinished(false) }
-            Button("Keep going", role: .cancel) {}
-        } message: {
-            Text(session?.hasCompletedSet == true
-                ? "Save the sets you've finished, or discard them."
-                : "Nothing is logged yet.")
         }
         .alert("Couldn't save", isPresented: Binding(
             get: { saveError != nil },
@@ -80,7 +85,7 @@ struct WorkoutPlayerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.oneBellNavy)
         .toolbar {
             if !session.isFinished {
                 ToolbarItem(placement: .topBarLeading) {
@@ -137,6 +142,7 @@ struct WorkoutPlayerView: View {
 
 private struct ExercisePlayerPage: View {
     let session: WorkoutSession
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ZStack {
@@ -158,11 +164,16 @@ private struct ExercisePlayerPage: View {
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)
+                if let url = session.currentStep?.watchURL {
+                    Button("Watch form") { openURL(url) }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.oneBellPrimary)
+                }
                 repsBlock
                 weightBlock
                 Text(session.nextUpText ?? "")
                     .font(.title3)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.oneBellSlate)
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 24)
@@ -177,11 +188,11 @@ private struct ExercisePlayerPage: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(OneBellPrimaryButtonStyle())
             .disabled(session.isPaused || session.currentStep == nil)
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .background(Color.black)
+            .background(Color.oneBellOffWhite)
         }
     }
 
@@ -193,7 +204,7 @@ private struct ExercisePlayerPage: View {
                 .font(.title3.weight(.semibold))
             Text("Exercise \((session.currentStepIndex ?? 0) + 1) of \(session.plan.steps.count)")
                 .font(.headline)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.oneBellSlate)
         }
         .padding(.top, 8)
     }
@@ -211,7 +222,7 @@ private struct ExercisePlayerPage: View {
             if let target = session.currentStep?.targetReps, target != session.draftReps {
                 Text("Target \(target)")
                     .font(.headline)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.oneBellSlate)
             }
             HStack(spacing: 28) {
                 stepperButton(systemImage: "minus", label: "Fewer reps") {
@@ -261,11 +272,10 @@ private struct ExercisePlayerPage: View {
             Text("Paused")
                 .font(.system(size: 44, weight: .heavy, design: .rounded))
             Button("Resume") { session.resume() }
-                .font(.title2.weight(.semibold))
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(OneBellPrimaryButtonStyle(fillsWidth: false))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.black.opacity(0.88))
+        .background(Color.oneBellOffWhite.opacity(0.94))
     }
 
     private func stepperButton(systemImage: String, label: String, action: @escaping () -> Void) -> some View {
@@ -287,7 +297,7 @@ private struct RestPlayerPage: View {
             VStack(spacing: 24) {
                 Text(session.isPaused ? "Paused" : "Rest")
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.oneBellSlate)
                 Text(DurationFormat.countdown(session.restRemaining() ?? 0))
                     .font(.system(size: countdownSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
@@ -306,20 +316,18 @@ private struct RestPlayerPage: View {
             Group {
                 if session.isPaused {
                     Button("Resume") { session.resume() }
-                        .font(.title2.weight(.semibold))
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(OneBellPrimaryButtonStyle())
                 } else {
-                    HStack(spacing: 16) {
+                    HStack(spacing: 12) {
                         Button("Skip rest") { session.skipRest() }
+                            .buttonStyle(OneBellSecondaryButtonStyle())
                         Button("+15s") { session.addRest() }
+                            .buttonStyle(OneBellPrimaryButtonStyle())
                     }
-                    .font(.title3.weight(.semibold))
-                    .buttonStyle(.bordered)
                 }
             }
-            .frame(maxWidth: .infinity)
             .padding()
-            .background(Color.black)
+            .background(Color.oneBellOffWhite)
         }
     }
 
@@ -345,17 +353,19 @@ private struct WorkoutSummaryView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(result.exerciseName)
                                 .font(.headline)
+                                .foregroundStyle(Color.oneBellNavy)
                             Spacer(minLength: 12)
                             if let weight = result.bellWeight {
                                 Text(weight.formatted)
                                     .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(Color.oneBellSlate)
                             }
                         }
                         Text(repsLine(result))
                             .font(.body.monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.75))
+                            .foregroundStyle(Color.oneBellSlate)
                     }
-                    .padding(.vertical, 4)
+                    .oneBellCard()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -363,21 +373,17 @@ private struct WorkoutSummaryView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
-                Button(action: onSave) {
-                    Text("Save")
-                        .font(.title3.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!session.hasCompletedSet)
-                Button("Discard", role: .destructive, action: onDiscard)
-                    .font(.headline)
+                Button("Save", action: onSave)
+                    .buttonStyle(OneBellPrimaryButtonStyle())
+                    .disabled(!session.hasCompletedSet)
+                Button("Discard", action: onDiscard)
+                    .buttonStyle(OneBellSecondaryButtonStyle())
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .background(Color.black)
+            .background(Color.oneBellOffWhite)
         }
+        .oneBellScreen()
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
     }

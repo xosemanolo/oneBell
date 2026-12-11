@@ -19,7 +19,7 @@ struct HistoryView: View {
                         )
                         Text(planNote)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.oneBellSlate)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
                     }
@@ -31,16 +31,22 @@ struct HistoryView: View {
                             } label: {
                                 HistoryRow(log: log)
                             }
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                         }
                         Section {
                             Text(planNote)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.oneBellSlate)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .listRowBackground(Color.clear)
                     }
+                    .oneBellList()
+                    .listRowSpacing(12)
                 }
             }
+            .oneBellScreen()
             .navigationTitle("History")
             .task {
                 let tier = await dependencies.subscriptions.currentTier()
@@ -59,13 +65,15 @@ private struct HistoryRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(log.circuitName)
                 .font(.headline)
+                .foregroundStyle(Color.oneBellNavy)
             Text(log.performedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.oneBellSlate)
             Text(detailLine)
                 .font(.subheadline)
+                .foregroundStyle(Color.oneBellSlate)
         }
-        .padding(.vertical, 4)
+        .oneBellCard()
     }
 
     private var detailLine: String {
@@ -95,20 +103,23 @@ private struct HistoryDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(result.exerciseName)
+                                .foregroundStyle(Color.oneBellNavy)
                             Spacer()
                             if let weight = result.bellWeight {
                                 Text(weight.formatted)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.oneBellSlate)
                             }
                         }
                         Text(repsLine(result))
                             .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.oneBellSlate)
                     }
                     .padding(.vertical, 2)
                 }
             }
         }
+        .oneBellList()
+        .oneBellScreen()
         .navigationTitle(log.circuitName)
     }
 

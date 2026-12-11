@@ -11,6 +11,7 @@ final class SwiftDataExerciseStore: ExerciseStoring {
 
     func create(_ draft: ExerciseDraft) throws -> ExerciseSnapshot {
         let name = try ExerciseName.canonical(draft.name)
+        let referenceVideoURL = try ReferenceLink.parse(draft.referenceVideoURL)?.absoluteString
         try rejectDuplicate(name, ignoring: nil)
 
         let exercise = Exercise(
@@ -18,7 +19,7 @@ final class SwiftDataExerciseStore: ExerciseStoring {
             movementType: draft.movementType,
             isUnilateral: draft.isUnilateral,
             notes: draft.notes,
-            referenceVideoURL: draft.referenceVideoURL,
+            referenceVideoURL: referenceVideoURL,
             isCustom: draft.isCustom
         )
         context.insert(exercise)
@@ -27,12 +28,12 @@ final class SwiftDataExerciseStore: ExerciseStoring {
     }
 
     func rename(exerciseID: UUID, to name: String) throws -> ExerciseSnapshot {
-        let name = try ExerciseName.canonical(name)
-        guard let exercise = try exercise(id: exerciseID) else {
+        let canonicalName = try ExerciseName.canonical(name)
+        guard let exercise = try fetchExercise(id: exerciseID) else {
             throw ExerciseStoreError.missingExercise
         }
-        try rejectDuplicate(name, ignoring: exercise.uuid)
-        exercise.name = name
+        try rejectDuplicate(canonicalName, ignoring: exercise.uuid)
+        exercise.name = canonicalName
         try context.save()
         return exercise.snapshot()
     }
@@ -50,7 +51,7 @@ final class SwiftDataExerciseStore: ExerciseStoring {
         }
     }
 
-    private func exercise(id: UUID) throws -> Exercise? {
+    private func fetchExercise(id: UUID) throws -> Exercise? {
         try context.fetch(FetchDescriptor<Exercise>()).first { $0.uuid == id }
     }
 }

@@ -21,7 +21,7 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
         )
         context.insert(log)
         if let circuitID = draft.circuitID {
-            log.circuit = try circuit(id: circuitID)
+            log.circuit = try fetchCircuit(id: circuitID)
         }
 
         for item in draft.results {
@@ -35,7 +35,7 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
             )
             context.insert(result)
             if let exerciseID = item.exerciseID {
-                result.exercise = try exercise(id: exerciseID)
+                result.exercise = try fetchExercise(id: exerciseID)
             }
             result.log = log
         }
@@ -73,11 +73,11 @@ final class SwiftDataWorkoutLogStore: WorkoutLogging {
         return nil
     }
 
-    private func circuit(id: UUID) throws -> Circuit? {
+    private func fetchCircuit(id: UUID) throws -> Circuit? {
         try context.fetch(FetchDescriptor<Circuit>()).first { $0.uuid == id }
     }
 
-    private func exercise(id: UUID) throws -> Exercise? {
+    private func fetchExercise(id: UUID) throws -> Exercise? {
         try context.fetch(FetchDescriptor<Exercise>()).first { $0.uuid == id }
     }
 }
