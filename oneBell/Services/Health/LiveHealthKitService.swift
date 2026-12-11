@@ -84,7 +84,9 @@ final class LiveHealthKitService: HealthKitService, @unchecked Sendable {
             HealthMetadata.energyEstimatedKey: NSNumber(value: draft.metadata.energyIsEstimated),
         ])
         try await builder.endCollection(at: end)
-        let workout = try await builder.finishWorkout()
+        guard let workout = try await builder.finishWorkout() else {
+            throw HealthKitServiceError.workoutNotSaved
+        }
         return workout.uuid
     }
 
@@ -119,4 +121,9 @@ final class LiveHealthKitService: HealthKitService, @unchecked Sendable {
     private static var readTypes: Set<HKObjectType> {
         [HKQuantityType(.bodyMass), HKQuantityType(.heartRate)]
     }
+}
+
+enum HealthKitServiceError: Error {
+    /// `HKWorkoutBuilder.finishWorkout()` returned nil on this SDK.
+    case workoutNotSaved
 }
