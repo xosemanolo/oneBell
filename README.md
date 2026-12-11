@@ -1,1 +1,117 @@
 # oneBell
+
+oneBell is a phone-first kettlebell app for home training with one or two bells. You build a short circuit, run it from a floor-readable player, and log the session with the bell you used. This repository is the first skeleton: local storage, a starter exercise library, one sample circuit, and navigation stubs. There is no backend, no Watch app, and no third-party dependencies.
+
+The app targets **iOS 17** and is written in **SwiftUI** with **SwiftData**.
+
+## Open and run
+
+You need Xcode 16 or later (a current Xcode is fine). The project uses synchronized folders, which Xcode 16 introduced. The deployment target is still iOS 17, so it runs on an iOS 17 simulator or device.
+
+1. Open `oneBell.xcodeproj`.
+2. Select the **oneBell** scheme and an iPhone simulator.
+3. Run. The Circuits tab shows **Home Circuit**. Open it for the five moves, then **Start workout** for the player placeholder. History is empty until a workout is logged.
+4. The bundle id is the placeholder `com.example.onebell` (tests use `com.example.onebell.tests`). Change both in the target's Signing & Capabilities before you ship. A simulator run does not need a development team. A device build does: pick your team when Xcode asks.
+
+Tests live in the **oneBell** scheme. Use Product > Test, or:
+
+```sh
+xcodebuild test -scheme oneBell -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+Match the destination to a simulator you have installed.
+
+The store is created on first launch and seeded only when it has no exercises. Deleting the sample circuit does not bring it back. If a later model change crashes launch, delete the app from the simulator and run again.
+
+New Swift files dropped into `oneBell/` or `oneBellTests/` are picked up by the synchronized folders. You do not edit the project file to add them.
+
+## What you should see
+
+| Tab | Screen |
+| --- | --- |
+| Circuits | The seeded Home Circuit, marked Sample |
+| Circuit detail | 3 rounds, 60 seconds rest, five exercises with reps |
+| Start workout | Placeholder player: the first move in large type. It does not advance or log yet |
+| History | Empty state, plus a note that the free plan is local-only until Plus and Health are connected |
+
+## Architecture
+
+SwiftUI screens read and write **SwiftData** on the phone. That store is the source of truth. Anything that is not the local database talks in **snapshots** (`ExerciseSnapshot`, `CircuitSnapshot`, `WorkoutLogSnapshot`), which are plain `Codable` values. HealthKit, StoreKit, the circuit generator, and a future backend can be added by implementing the protocols below. The screens and the SwiftData models do not need to change to do that.
+
+| Protocol | Role today | Later implementation |
+| --- | --- | --- |
+| `WorkoutLogging` | `SwiftDataWorkoutLogStore` records a finished session | The player calls `record` when a workout ends. Lists on screen keep using `@Query` so they stay live |
+| `HealthStoreServing` | `UnavailableHealthStore` | Write the workout, read heart rate and active energy |
+| `SubscriptionServing` | Free tier. Monthly product placeholder is `$9.99`, id `com.example.onebell.plus.monthly` | StoreKit 2. Free stays unlimited own circuits and logging. Plus is generated circuits, Health-aware planning, and insights |
+| `CircuitGenerating` | Throws `ServiceUnavailable` | Rules-based generator. It returns a `CircuitSnapshot` the app can save |
+| `RemoteSyncServing` | Throws `ServiceUnavailable` | Optional backend. Not required for the product |
+
+`AppDependencies` is injected through the SwiftUI environment. The stubs are the defaults. HealthKit and StoreKit are not linked, so the app does not ask for those permissions yet. The SwiftData store is local only (`cloudKitDatabase: .none`).
+
+Views are grouped by feature. Models do not import SwiftUI. Service protocols do not import SwiftData.
+
+## Folder layout
+
+```
+oneBell.xcodeproj          Shared scheme oneBell, app + unit tests
+oneBell/
+  App/                     Entry point, tabs, dependency injection
+  Models/                  SwiftData models, bell weight, snapshots
+  Features/
+    Circuits/              List and detail
+    Player/                Floor-player placeholder
+    History/               Log list placeholder
+  Services/
+    Library/               Seeded movements and Home Circuit
+    Persistence/           Model container and first-launch seed
+    Logging/               WorkoutLogging + SwiftData implementation
+    Exercises/             ExerciseStoring; duplicate names are rejected here
+    Health/                HealthStoreServing
+    Subscriptions/         SubscriptionServing and the Plus placeholder
+    Generator/             CircuitGenerating
+    Sync/                  RemoteSyncServing
+  Resources/               Accent color and app icon
+oneBellTests/              Library, formatting, service seams, SwiftData store
+```
+
+## Data model
+
+Ordering is an integer `sortOrder` on the join, not the order of a SwiftData array. Read `orderedSteps` and `orderedResults`.
+
+- **Exercise** — name, movement pattern, unilateral flag, optional notes, optional reference video URL, `isCustom`. Names are unique when compared case-insensitively with surrounding whitespace ignored. `SwiftDataExerciseStore` enforces that on create and rename. A SwiftData unique constraint is not used on the name, because that upserts the existing row instead of rejecting the new one. The video field is for a later Instagram link. The library leaves it empty. Movement patterns are arm / press–row, squat / thruster, hip hinge / swing, and full body.
+- **Circuit** — name, rounds, rest between rounds (seconds), notes, and whether it was seeded.
+- **CircuitExercise** — the ordered slot: which exercise, and the target reps for each round. Unilateral exercises count those reps **per side**.
+- **WorkoutLog** — date, snapshotted circuit name, rounds completed, duration, and bell weight as a value plus kg or lb. The unit is stored, not converted. The link to `Circuit` is optional and uses a nullify delete rule, so deleting a circuit keeps the log.
+- **ExerciseResult** — snapshotted exercise name, target reps, unilateral flag, and `repsByRound` (one entry per round, same per-side rule as the prescription). Deleting a log deletes its results.
+
+`BellWeight` is the value type used when recording. `16 kg` and `53 lb` stay in the unit they were logged in.
+
+## Seed data
+
+`ExerciseLibrary.swift` is the starter list: swings, deadlifts, squats, presses, rows, halos, cleans, snatches, get-ups, windmills, carries, and the five moves in the sample circuit. Library rows are not custom. People will add their own later (`isCustom`).
+
+**Home Circuit** is the sample session: 3 rounds, 60 seconds between rounds, about 30 minutes. The rest interval is a default in `SampleCircuits.swift`.
+
+| Order | Exercise | Reps |
+| --- | --- | --- |
+| 1 | Corkscrew | 10/side |
+| 2 | Thruster | 10 |
+| 3 | Row, Rotate, High Pull, Rotate | 10/side |
+| 4 | Clean to Prisoner Squat | 10 |
+| 5 | Single-Arm Swing Squat | 10/side |
+
+Stable ids (`UUID.seed`) are used for the seeded rows so a future migration can recognize them.
+
+## Not in this pass
+
+- The real player: rest timer, advancing rounds, floor layout, and writing the log
+- Creating or editing circuits and custom exercises
+- Apple Health
+- The StoreKit purchase flow
+- The rules-based generator
+- A backend
+- Apple Watch
+
+## Tests
+
+Unit tests cover the library and the Home Circuit prescription, rep and weight formatting, the service stubs, seeding (including that it does not insert twice), step order, duplicate exercise names (including case and whitespace variants), and a workout log that keeps its bell unit and circuit name after the circuit is deleted. They are iOS unit tests hosted in the app, because the SwiftData models live in the app target.
