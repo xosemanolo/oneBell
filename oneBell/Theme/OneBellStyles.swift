@@ -11,9 +11,9 @@ extension View {
         padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.oneBellWhite)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: OneBellMetrics.cardRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: OneBellMetrics.cardRadius, style: .continuous)
                     .stroke(Color.oneBellBorder, lineWidth: 1)
             )
             .shadow(color: Color.oneBellNavy.opacity(0.07), radius: 12, x: 0, y: 4)
@@ -26,6 +26,22 @@ extension View {
     }
 }
 
+private struct OneBellPressModifier: ViewModifier {
+    var isPressed: Bool
+    var enabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let scale = (isPressed && enabled && !reduceMotion) ? OneBellMetrics.pressScale : 1
+        content
+            .scaleEffect(scale)
+            .animation(
+                reduceMotion ? nil : .easeOut(duration: OneBellMetrics.pressDuration),
+                value: isPressed
+            )
+    }
+}
+
 struct OneBellPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     var fillsWidth = true
@@ -33,19 +49,20 @@ struct OneBellPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let fill = buttonFill(isPressed: configuration.isPressed)
         configuration.label
-            .font(.headline)
+            .font(OneBellFont.cardTitle)
             .foregroundStyle(isEnabled ? Color.oneBellWhite : Color.oneBellSlate)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .padding(.vertical, 16)
             .padding(.horizontal, fillsWidth ? 8 : 18)
             .background(fill)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: OneBellMetrics.buttonRadius, style: .continuous))
             .shadow(
-                color: isEnabled ? Color.oneBellNavy.opacity(0.08) : Color.clear,
+                color: isEnabled ? Color.oneBellPrimary.opacity(0.22) : Color.clear,
                 radius: 12,
                 x: 0,
                 y: 4
             )
+            .modifier(OneBellPressModifier(isPressed: configuration.isPressed, enabled: isEnabled))
     }
 
     private func buttonFill(isPressed: Bool) -> Color {
@@ -60,18 +77,52 @@ struct OneBellSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(OneBellFont.cardTitle)
             .foregroundStyle(isEnabled ? Color.oneBellNavy : Color.oneBellSlate)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
             .padding(.vertical, 16)
             .padding(.horizontal, fillsWidth ? 8 : 18)
             .background(Color.oneBellWhite.opacity(configuration.isPressed ? 0.7 : 1))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: OneBellMetrics.buttonRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: OneBellMetrics.buttonRadius, style: .continuous)
                     .stroke(Color.oneBellBorder, lineWidth: 1)
             )
-            .shadow(color: Color.oneBellNavy.opacity(0.06), radius: 12, x: 0, y: 4)
+            .modifier(OneBellPressModifier(isPressed: configuration.isPressed, enabled: isEnabled))
+    }
+}
+
+/// White action used on the blue hero, so the label stays primary blue on white.
+struct OneBellHeroButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(OneBellFont.cardTitle)
+            .foregroundStyle(isEnabled ? Color.oneBellPrimary : Color.oneBellSlate)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 18)
+            .background(Color.oneBellWhite.opacity(configuration.isPressed ? 0.88 : 1))
+            .clipShape(RoundedRectangle(cornerRadius: OneBellMetrics.buttonRadius, style: .continuous))
+            .modifier(OneBellPressModifier(isPressed: configuration.isPressed, enabled: isEnabled))
+    }
+}
+
+/// Orange fill reserved for the confirm button on a destructive dialog.
+struct OneBellDestructiveButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    var fillsWidth = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(OneBellFont.cardTitle)
+            .foregroundStyle(Color.oneBellWhite)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .padding(.vertical, 16)
+            .padding(.horizontal, fillsWidth ? 8 : 18)
+            .background(configuration.isPressed ? Color.oneBellAlertText : Color.oneBellAlert)
+            .clipShape(RoundedRectangle(cornerRadius: OneBellMetrics.buttonRadius, style: .continuous))
+            .modifier(OneBellPressModifier(isPressed: configuration.isPressed, enabled: isEnabled))
     }
 }
 
@@ -89,14 +140,14 @@ struct OneBellWarningDialog: View {
                 .onTapGesture(perform: onCancel)
             VStack(alignment: .leading, spacing: 16) {
                 Text(title)
-                    .font(.title3.weight(.bold))
+                    .font(OneBellFont.section)
                     .foregroundStyle(Color.oneBellAlertText)
                 Text(message)
                     .font(.body)
                     .foregroundStyle(Color.oneBellAlertText)
                 VStack(spacing: 10) {
                     Button(confirmTitle, action: onConfirm)
-                        .buttonStyle(OneBellPrimaryButtonStyle())
+                        .buttonStyle(OneBellDestructiveButtonStyle())
                     Button("Cancel", action: onCancel)
                         .buttonStyle(OneBellSecondaryButtonStyle())
                 }

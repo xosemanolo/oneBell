@@ -34,6 +34,9 @@ struct RootView: View {
             }
         }
         .oneBellScreen()
+        .onAppear {
+            OneBellTheme.applyChrome()
+        }
         .task {
             start()
         }

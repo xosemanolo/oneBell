@@ -41,7 +41,7 @@ struct CircuitEditorView: View {
                 ForEach(draft.steps) { step in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(step.exerciseName)
-                            .font(.headline)
+                            .font(OneBellFont.cardTitle)
                             .foregroundStyle(Color.oneBellNavy)
                         QuantityStepper(
                             title: "Reps",

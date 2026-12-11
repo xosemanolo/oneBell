@@ -159,7 +159,7 @@ private struct ExercisePlayerPage: View {
             VStack(spacing: 20) {
                 roundLabels
                 Text(session.currentStep?.name ?? "")
-                    .font(.system(size: nameSize, weight: .heavy, design: .rounded))
+                    .font(OneBellFont.extraBold(44, relativeTo: .largeTitle))
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
@@ -184,9 +184,6 @@ private struct ExercisePlayerPage: View {
                 _ = session.done()
             } label: {
                 Text("Done")
-                    .font(.title.weight(.bold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 20)
             }
             .buttonStyle(OneBellPrimaryButtonStyle())
             .disabled(session.isPaused || session.currentStep == nil)
@@ -196,14 +193,13 @@ private struct ExercisePlayerPage: View {
         }
     }
 
-    @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 44
-
     private var roundLabels: some View {
         VStack(spacing: 4) {
             Text("Round \((session.currentRoundIndex ?? 0) + 1) of \(session.plan.rounds)")
-                .font(.title3.weight(.semibold))
+                .font(OneBellFont.section)
+                .foregroundStyle(Color.oneBellNavy)
             Text("Exercise \((session.currentStepIndex ?? 0) + 1) of \(session.plan.steps.count)")
-                .font(.headline)
+                .font(.subheadline)
                 .foregroundStyle(Color.oneBellSlate)
         }
         .padding(.top, 8)
@@ -212,7 +208,7 @@ private struct ExercisePlayerPage: View {
     private var repsBlock: some View {
         VStack(spacing: 8) {
             Text("\(session.draftReps)")
-                .font(.system(size: repsSize, weight: .bold, design: .rounded))
+                .font(.system(size: repsSize, weight: .bold))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
             if session.currentStep?.isUnilateral == true {
@@ -270,7 +266,9 @@ private struct ExercisePlayerPage: View {
     private var pausedOverlay: some View {
         VStack(spacing: 16) {
             Text("Paused")
-                .font(.system(size: 44, weight: .heavy, design: .rounded))
+                .font(OneBellFont.hero)
+                .tracking(OneBellFont.heroTracking)
+                .foregroundStyle(Color.oneBellNavy)
             Button("Resume") { session.resume() }
                 .buttonStyle(OneBellPrimaryButtonStyle(fillsWidth: false))
         }
@@ -296,16 +294,17 @@ private struct RestPlayerPage: View {
         ScrollView {
             VStack(spacing: 24) {
                 Text(session.isPaused ? "Paused" : "Rest")
-                    .font(.title2.weight(.semibold))
+                    .font(OneBellFont.section)
                     .foregroundStyle(Color.oneBellSlate)
                 Text(DurationFormat.countdown(session.restRemaining() ?? 0))
-                    .font(.system(size: countdownSize, weight: .bold, design: .rounded))
+                    .font(.system(size: countdownSize, weight: .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.4)
                     .id(session.tick)
                 if let name = session.restPreviewName {
                     Text("Next · \(name)")
-                        .font(.title2)
+                        .font(OneBellFont.cardTitle)
+                        .foregroundStyle(Color.oneBellNavy)
                         .multilineTextAlignment(.center)
                 }
             }
@@ -345,14 +344,22 @@ private struct WorkoutSummaryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(session.plan.circuitName)
-                    .font(.largeTitle.weight(.bold))
-                Text("\(DurationFormat.clock(draft.durationSeconds)) · \(draft.roundsCompleted) rounds · \(session.totalReps) reps")
-                    .font(.title3)
-                ForEach(draft.results, id: \.sortOrder) { result in
+                    .font(OneBellFont.hero)
+                    .tracking(OneBellFont.heroTracking)
+                    .foregroundStyle(Color.oneBellNavy)
+                    .oneBellAppear(index: 0)
+                HStack(alignment: .top, spacing: 12) {
+                    OneBellStatValue(value: DurationFormat.clock(draft.durationSeconds), caption: "Time")
+                    OneBellStatValue(value: "\(draft.roundsCompleted)", caption: "Rounds")
+                    OneBellStatValue(value: "\(session.totalReps)", caption: "Reps")
+                }
+                .oneBellCard()
+                .oneBellAppear(index: 1)
+                ForEach(Array(draft.results.enumerated()), id: \.element.sortOrder) { index, result in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(result.exerciseName)
-                                .font(.headline)
+                                .font(OneBellFont.cardTitle)
                                 .foregroundStyle(Color.oneBellNavy)
                             Spacer(minLength: 12)
                             if let weight = result.bellWeight {
@@ -366,6 +373,7 @@ private struct WorkoutSummaryView: View {
                             .foregroundStyle(Color.oneBellSlate)
                     }
                     .oneBellCard()
+                    .oneBellAppear(index: index + 2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

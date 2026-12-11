@@ -25,14 +25,21 @@ struct HistoryView: View {
                     }
                 } else {
                     List {
-                        ForEach(logs) { log in
+                        HistoryTotalsCard(logs: logs)
+                            .oneBellAppear(index: 0)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 6, trailing: 16))
+                        ForEach(Array(logs.enumerated()), id: \.element.uuid) { index, log in
                             NavigationLink {
                                 HistoryDetailView(log: log)
                             } label: {
                                 HistoryRow(log: log)
+                                    .oneBellAppear(index: index + 1)
                             }
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                         }
                         Section {
                             Text(planNote)
@@ -58,31 +65,46 @@ struct HistoryView: View {
     }
 }
 
+private struct HistoryTotalsCard: View {
+    let logs: [WorkoutLog]
+
+    private var rounds: Int { logs.reduce(0) { $0 + $1.roundsCompleted } }
+    private var seconds: Int { logs.reduce(0) { $0 + $1.durationSeconds } }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            OneBellStatValue(value: "\(logs.count)", caption: "Workouts")
+            OneBellStatValue(value: "\(rounds)", caption: "Rounds")
+            OneBellStatValue(value: DurationFormat.clock(seconds), caption: "Time")
+        }
+        .oneBellCard()
+    }
+}
+
 private struct HistoryRow: View {
     let log: WorkoutLog
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(log.circuitName)
-                .font(.headline)
-                .foregroundStyle(Color.oneBellNavy)
-            Text(log.performedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
-                .font(.subheadline)
-                .foregroundStyle(Color.oneBellSlate)
-            Text(detailLine)
-                .font(.subheadline)
-                .foregroundStyle(Color.oneBellSlate)
+        HStack(alignment: .center, spacing: 12) {
+            OneBellIconTile(systemName: "clock.fill")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(log.circuitName)
+                    .font(OneBellFont.cardTitle)
+                    .foregroundStyle(Color.oneBellNavy)
+                Text(log.performedAt, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+                    .font(.subheadline)
+                    .foregroundStyle(Color.oneBellSlate)
+                HStack(spacing: 6) {
+                    OneBellPill(text: DurationFormat.roundsAccessibility(log.roundsCompleted))
+                    OneBellPill(text: DurationFormat.clock(log.durationSeconds))
+                    if let weight = log.weightSummary {
+                        OneBellPill(text: weight)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .oneBellCard()
-    }
-
-    private var detailLine: String {
-        let rounds = "\(log.roundsCompleted) rounds"
-        let duration = DurationFormat.clock(log.durationSeconds)
-        if let weight = log.weightSummary {
-            return "\(weight) · \(rounds) · \(duration)"
-        }
-        return "\(rounds) · \(duration)"
     }
 }
 
@@ -92,17 +114,26 @@ private struct HistoryDetailView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Rounds", value: "\(log.roundsCompleted)")
-                LabeledContent("Duration", value: DurationFormat.clock(log.durationSeconds))
+                LabeledContent("Rounds") {
+                    Text(log.roundsCompleted, format: .number)
+                        .contentTransition(.numericText())
+                        .monospacedDigit()
+                }
+                LabeledContent("Duration") {
+                    Text(DurationFormat.clock(log.durationSeconds))
+                        .contentTransition(.numericText())
+                        .monospacedDigit()
+                }
                 if let weight = log.weightSummary {
                     LabeledContent("Bell", value: weight)
                 }
             }
-            Section("Exercises") {
+            Section {
                 ForEach(log.orderedResults) { result in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(result.exerciseName)
+                                .font(OneBellFont.cardTitle)
                                 .foregroundStyle(Color.oneBellNavy)
                             Spacer()
                             if let weight = result.bellWeight {
@@ -116,6 +147,11 @@ private struct HistoryDetailView: View {
                     }
                     .padding(.vertical, 2)
                 }
+            } header: {
+                Text("Exercises")
+                    .font(OneBellFont.section)
+                    .foregroundStyle(Color.oneBellNavy)
+                    .textCase(nil)
             }
         }
         .oneBellList()
