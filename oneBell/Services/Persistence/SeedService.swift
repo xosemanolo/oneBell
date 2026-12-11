@@ -24,11 +24,16 @@ enum SeedService {
         }
 
         var byName: [String: Exercise] = [:]
+        var seenNames = Set<String>()
         byName.reserveCapacity(ExerciseLibrary.all.count)
         for seed in ExerciseLibrary.all {
+            let name = try ExerciseName.canonical(seed.name)
+            guard seenNames.insert(ExerciseName.key(name)).inserted else {
+                throw ExerciseStoreError.duplicateName(name)
+            }
             let exercise = Exercise(
                 uuid: seed.id,
-                name: seed.name,
+                name: name,
                 movementType: seed.movementType,
                 isUnilateral: seed.isUnilateral,
                 notes: seed.notes,

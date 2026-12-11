@@ -65,6 +65,7 @@ oneBell/
     Library/               Seeded movements and Home Circuit
     Persistence/           Model container and first-launch seed
     Logging/               WorkoutLogging + SwiftData implementation
+    Exercises/             ExerciseStoring; duplicate names are rejected here
     Health/                HealthStoreServing
     Subscriptions/         SubscriptionServing and the Plus placeholder
     Generator/             CircuitGenerating
@@ -77,7 +78,7 @@ oneBellTests/              Library, formatting, service seams, SwiftData store
 
 Ordering is an integer `sortOrder` on the join, not the order of a SwiftData array. Read `orderedSteps` and `orderedResults`.
 
-- **Exercise** — name (unique), movement pattern, unilateral flag, optional notes, optional reference video URL, `isCustom`. The video field is for a later Instagram link. The library leaves it empty. Movement patterns are arm / press–row, squat / thruster, hip hinge / swing, and full body.
+- **Exercise** — name, movement pattern, unilateral flag, optional notes, optional reference video URL, `isCustom`. Names are unique when compared case-insensitively with surrounding whitespace ignored. `SwiftDataExerciseStore` enforces that on create and rename. A SwiftData unique constraint is not used on the name, because that upserts the existing row instead of rejecting the new one. The video field is for a later Instagram link. The library leaves it empty. Movement patterns are arm / press–row, squat / thruster, hip hinge / swing, and full body.
 - **Circuit** — name, rounds, rest between rounds (seconds), notes, and whether it was seeded.
 - **CircuitExercise** — the ordered slot: which exercise, and the target reps for each round. Unilateral exercises count those reps **per side**.
 - **WorkoutLog** — date, snapshotted circuit name, rounds completed, duration, and bell weight as a value plus kg or lb. The unit is stored, not converted. The link to `Circuit` is optional and uses a nullify delete rule, so deleting a circuit keeps the log.
@@ -113,4 +114,4 @@ Stable ids (`UUID.seed`) are used for the seeded rows so a future migration can 
 
 ## Tests
 
-Unit tests cover the library and the Home Circuit prescription, rep and weight formatting, the service stubs, seeding (including that it does not insert twice), step order, and a workout log that keeps its bell unit and circuit name after the circuit is deleted. They are iOS unit tests hosted in the app, because the SwiftData models live in the app target.
+Unit tests cover the library and the Home Circuit prescription, rep and weight formatting, the service stubs, seeding (including that it does not insert twice), step order, duplicate exercise names (including case and whitespace variants), and a workout log that keeps its bell unit and circuit name after the circuit is deleted. They are iOS unit tests hosted in the app, because the SwiftData models live in the app target.

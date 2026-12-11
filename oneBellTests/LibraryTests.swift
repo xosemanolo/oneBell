@@ -39,6 +39,8 @@ final class LibraryTests: XCTestCase {
     func testLibraryIdentitiesAndPatternsAreConsistent() throws {
         let names = ExerciseLibrary.all.map(\.name)
         XCTAssertEqual(Set(names).count, names.count)
+        let keys = names.map { ExerciseName.key($0) }
+        XCTAssertEqual(Set(keys).count, keys.count, "Library names must stay unique even when case and surrounding whitespace are ignored.")
 
         let ids = ExerciseLibrary.all.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count)

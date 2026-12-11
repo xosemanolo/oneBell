@@ -4,7 +4,10 @@ import SwiftData
 @Model
 final class Exercise {
     @Attribute(.unique) var uuid: UUID
-    @Attribute(.unique) var name: String
+    /// Display name. Case-insensitive uniqueness, ignoring surrounding whitespace, is
+    /// enforced by `SwiftDataExerciseStore`. A SwiftData `@Attribute(.unique)` upserts
+    /// instead of rejecting the second insert, so the name is not unique at the store level.
+    var name: String
     var movementType: MovementType
     /// When true, `targetReps` on a circuit step is counted per side.
     var isUnilateral: Bool

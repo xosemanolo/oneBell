@@ -192,12 +192,59 @@ final class StoreTests: XCTestCase {
     func testDuplicateExerciseNamesAreRejected() throws {
         let context = try makeContext()
         try SeedService.seedIfNeeded(in: context)
-        let duplicate = Exercise(
-            name: "Halo",
-            movementType: .armPressRow,
-            isUnilateral: true
-        )
-        context.insert(duplicate)
-        XCTAssertThrowsError(try context.save())
+        let store = SwiftDataExerciseStore(context: context)
+        let libraryCount = try context.fetch(FetchDescriptor<Exercise>()).count
+
+        try assertDuplicate(store.create(draft(name: "Halo"))) { name in
+            XCTAssertEqual(name, "Halo")
+        }
+        XCTAssertEqual(try context.fetch(FetchDescriptor<Exercise>()).count, libraryCount)
+
+        let swing = try store.create(draft(name: "Swing"))
+        XCTAssertEqual(swing.name, "Swing")
+        try assertDuplicate(store.create(draft(name: "swing "))) { name in
+            XCTAssertEqual(name, "swing")
+        }
+
+        try assertDuplicate(store.rename(exerciseID: swing.id, to: " HALO ")) { name in
+            XCTAssertEqual(name, "HALO")
+        }
+        let storedSwing = try XCTUnwrap(try context.fetch(FetchDescriptor<Exercise>()).first { $0.uuid == swing.id })
+        XCTAssertEqual(storedSwing.name, "Swing")
+        let renamed = try store.rename(exerciseID: swing.id, to: "  Swing  ")
+        XCTAssertEqual(renamed.name, "Swing")
+
+        XCTAssertThrowsError(try store.create(draft(name: "   "))) { error in
+            guard case ExerciseStoreError.emptyName = error else {
+                return XCTFail("Expected an empty name error, got \(error)")
+            }
+        }
+
+        let exercises = try context.fetch(FetchDescriptor<Exercise>())
+        XCTAssertEqual(exercises.filter { ExerciseName.key($0.name) == "halo" }.count, 1)
+        XCTAssertEqual(exercises.filter { ExerciseName.key($0.name) == "swing" }.count, 1)
+        let halo = try XCTUnwrap(exercises.first { $0.name == "Halo" })
+        XCTAssertFalse(halo.isCustom)
+        XCTAssertEqual(halo.movementType, .armPressRow)
+    }
+
+    @MainActor
+    private func draft(name: String) -> ExerciseDraft {
+        ExerciseDraft(name: name, movementType: .hipHingeSwing, isUnilateral: true)
+    }
+
+    @MainActor
+    private func assertDuplicate(
+        _ operation: @autoclosure () throws -> ExerciseSnapshot,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        check: (String) -> Void
+    ) throws {
+        XCTAssertThrowsError(try operation(), file: file, line: line) { error in
+            guard case ExerciseStoreError.duplicateName(let name) = error else {
+                return XCTFail("Expected duplicateName, got \(error)", file: file, line: line)
+            }
+            check(name)
+        }
     }
 }
