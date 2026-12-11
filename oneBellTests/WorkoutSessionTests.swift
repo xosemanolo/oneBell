@@ -147,6 +147,40 @@ final class WorkoutSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testSessionUsesThePlansRoundsAndRest() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let clock = ManualClock(start)
+        let plan = WorkoutPlan(
+            circuitID: nil,
+            circuitName: "Short",
+            rounds: 3,
+            restSeconds: 45,
+            steps: [
+                WorkoutPlan.Step(
+                    id: UUID(),
+                    exerciseID: nil,
+                    name: "Swing",
+                    targetReps: 5,
+                    isUnilateral: false,
+                    prefilledWeight: nil
+                ),
+            ]
+        )
+        let session = WorkoutSession(plan: plan, clock: clock)
+
+        session.done()
+        XCTAssertEqual(session.restRemaining() ?? -1, 45, accuracy: 0.001)
+        session.skipRest()
+        session.done()
+        session.skipRest()
+        session.done()
+
+        XCTAssertTrue(session.isFinished)
+        XCTAssertEqual(session.repsByExercise[0], [5, 5, 5])
+        XCTAssertEqual(session.makeLogDraft().roundsCompleted, 3)
+    }
+
+    @MainActor
     func testEarlyEndKeepsOnlyCompletedSets() {
         let start = Date(timeIntervalSince1970: 1_000)
         let (session, clock) = makeSession(start: start)

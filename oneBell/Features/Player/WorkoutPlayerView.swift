@@ -149,21 +149,26 @@ private struct ExercisePlayerPage: View {
     }
 
     private var exerciseBody: some View {
-        VStack(spacing: 20) {
-            roundLabels
-            Spacer(minLength: 0)
-            Text(session.currentStep?.name ?? "")
-                .font(.system(size: 52, weight: .heavy, design: .rounded))
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.35)
-                .accessibilityAddTraits(.isHeader)
-            repsBlock
-            weightBlock
-            Text(session.nextUpText ?? "")
-                .font(.title3)
-                .foregroundStyle(.white.opacity(0.7))
-                .multilineTextAlignment(.center)
-            Spacer(minLength: 0)
+        ScrollView {
+            VStack(spacing: 20) {
+                roundLabels
+                Text(session.currentStep?.name ?? "")
+                    .font(.system(size: nameSize, weight: .heavy, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.5)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityAddTraits(.isHeader)
+                repsBlock
+                weightBlock
+                Text(session.nextUpText ?? "")
+                    .font(.title3)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             Button {
                 _ = session.done()
             } label: {
@@ -174,10 +179,13 @@ private struct ExercisePlayerPage: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(session.isPaused || session.currentStep == nil)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .background(Color.black)
         }
-        .padding(.horizontal, 24)
     }
+
+    @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 44
 
     private var roundLabels: some View {
         VStack(spacing: 4) {
@@ -193,7 +201,7 @@ private struct ExercisePlayerPage: View {
     private var repsBlock: some View {
         VStack(spacing: 8) {
             Text("\(session.draftReps)")
-                .font(.system(size: 72, weight: .bold, design: .rounded))
+                .font(.system(size: repsSize, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
             if session.currentStep?.isUnilateral == true {
@@ -216,6 +224,8 @@ private struct ExercisePlayerPage: View {
             .disabled(session.isPaused)
         }
     }
+
+    @ScaledMetric(relativeTo: .largeTitle) private var repsSize: CGFloat = 64
 
     @ViewBuilder
     private var weightBlock: some View {
@@ -273,36 +283,47 @@ private struct RestPlayerPage: View {
     let session: WorkoutSession
 
     var body: some View {
-        VStack(spacing: 24) {
-            Text(session.isPaused ? "Paused" : "Rest")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.7))
-            Text(DurationFormat.countdown(session.restRemaining() ?? 0))
-                .font(.system(size: 96, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.4)
-                .id(session.tick)
-            if let name = session.restPreviewName {
-                Text("Next · \(name)")
-                    .font(.title2)
-                    .multilineTextAlignment(.center)
-            }
-            if session.isPaused {
-                Button("Resume") { session.resume() }
+        ScrollView {
+            VStack(spacing: 24) {
+                Text(session.isPaused ? "Paused" : "Rest")
                     .font(.title2.weight(.semibold))
-                    .buttonStyle(.borderedProminent)
-            } else {
-                HStack(spacing: 16) {
-                    Button("Skip rest") { session.skipRest() }
-                    Button("+15s") { session.addRest() }
+                    .foregroundStyle(.white.opacity(0.7))
+                Text(DurationFormat.countdown(session.restRemaining() ?? 0))
+                    .font(.system(size: countdownSize, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.4)
+                    .id(session.tick)
+                if let name = session.restPreviewName {
+                    Text("Next · \(name)")
+                        .font(.title2)
+                        .multilineTextAlignment(.center)
                 }
-                .font(.title3.weight(.semibold))
-                .buttonStyle(.bordered)
             }
-            Spacer()
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
-        .padding(24)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Group {
+                if session.isPaused {
+                    Button("Resume") { session.resume() }
+                        .font(.title2.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    HStack(spacing: 16) {
+                        Button("Skip rest") { session.skipRest() }
+                        Button("+15s") { session.addRest() }
+                    }
+                    .font(.title3.weight(.semibold))
+                    .buttonStyle(.bordered)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding()
+            .background(Color.black)
+        }
     }
+
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 88
 }
 
 private struct WorkoutSummaryView: View {
@@ -313,34 +334,34 @@ private struct WorkoutSummaryView: View {
     private var draft: WorkoutLogDraft { session.makeLogDraft() }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(session.plan.circuitName)
-                        .font(.largeTitle.weight(.bold))
-                    Text("\(DurationFormat.clock(draft.durationSeconds)) · \(draft.roundsCompleted) rounds · \(session.totalReps) reps")
-                        .font(.title3)
-                    ForEach(draft.results, id: \.sortOrder) { result in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(result.exerciseName)
-                                    .font(.headline)
-                                Spacer()
-                                if let weight = result.bellWeight {
-                                    Text(weight.formatted)
-                                        .font(.subheadline.monospacedDigit())
-                                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(session.plan.circuitName)
+                    .font(.largeTitle.weight(.bold))
+                Text("\(DurationFormat.clock(draft.durationSeconds)) · \(draft.roundsCompleted) rounds · \(session.totalReps) reps")
+                    .font(.title3)
+                ForEach(draft.results, id: \.sortOrder) { result in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(result.exerciseName)
+                                .font(.headline)
+                            Spacer(minLength: 12)
+                            if let weight = result.bellWeight {
+                                Text(weight.formatted)
+                                    .font(.subheadline.monospacedDigit())
                             }
-                            Text(repsLine(result))
-                                .font(.body.monospacedDigit())
-                                .foregroundStyle(.white.opacity(0.75))
                         }
-                        .padding(.vertical, 4)
+                        Text(repsLine(result))
+                            .font(.body.monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.75))
                     }
+                    .padding(.vertical, 4)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
                 Button(action: onSave) {
                     Text("Save")
@@ -354,7 +375,8 @@ private struct WorkoutSummaryView: View {
                     .font(.headline)
             }
             .padding(.horizontal, 24)
-            .padding(.bottom, 12)
+            .padding(.vertical, 12)
+            .background(Color.black)
         }
         .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)

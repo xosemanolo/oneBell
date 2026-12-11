@@ -55,7 +55,7 @@ private struct CircuitRow: View {
                         .background(.quaternary, in: Capsule())
                 }
             }
-            Text("\(circuit.rounds) rounds · \(circuit.orderedSteps.count) exercises · \(DurationFormat.clock(circuit.restBetweenRounds)) rest")
+            Text("\(circuit.rounds) rounds · \(circuit.orderedSteps.count) exercises · \(DurationFormat.countdown(TimeInterval(circuit.restBetweenRounds))) rest")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

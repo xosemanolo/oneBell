@@ -11,31 +11,37 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if logs.isEmpty {
-                    ContentUnavailableView(
-                        "No workouts yet",
-                        systemImage: "clock",
-                        description: Text("Finished circuits show up here with the date, rounds, and bell weight.")
-                    )
+                    VStack(spacing: 16) {
+                        ContentUnavailableView(
+                            "No workouts yet",
+                            systemImage: "clock",
+                            description: Text("Finished circuits show up here with the date, rounds, and bell weight.")
+                        )
+                        Text(planNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
+                    }
                 } else {
-                    List(logs) { log in
-                        NavigationLink {
-                            HistoryDetailView(log: log)
-                        } label: {
-                            HistoryRow(log: log)
+                    List {
+                        ForEach(logs) { log in
+                            NavigationLink {
+                                HistoryDetailView(log: log)
+                            } label: {
+                                HistoryRow(log: log)
+                            }
+                        }
+                        Section {
+                            Text(planNote)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
             }
             .navigationTitle("History")
-            .safeAreaInset(edge: .bottom) {
-                Text(planNote)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-            }
             .task {
                 let tier = await dependencies.subscriptions.currentTier()
                 planNote = tier == .plus

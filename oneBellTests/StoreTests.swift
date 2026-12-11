@@ -229,6 +229,29 @@ final class StoreTests: XCTestCase {
     }
 
     @MainActor
+    func testPlanClampsAndReadsEditedCircuitSettings() throws {
+        let context = try makeContext()
+        let circuit = Circuit(name: "Edited", rounds: 40, restBetweenRounds: 900, notes: "")
+        context.insert(circuit)
+
+        var plan = WorkoutPlan.make(circuit: circuit) { _ in nil }
+        XCTAssertEqual(plan.rounds, 10)
+        XCTAssertEqual(plan.restSeconds, 300)
+
+        circuit.rounds = 0
+        circuit.restBetweenRounds = -15
+        plan = WorkoutPlan.make(circuit: circuit) { _ in nil }
+        XCTAssertEqual(plan.rounds, 1)
+        XCTAssertEqual(plan.restSeconds, 0)
+
+        circuit.rounds = 4
+        circuit.restBetweenRounds = 45
+        plan = WorkoutPlan.make(circuit: circuit) { _ in nil }
+        XCTAssertEqual(plan.rounds, 4)
+        XCTAssertEqual(plan.restSeconds, 45)
+    }
+
+    @MainActor
     func testLastWeightComesFromTheMostRecentLogForThatExercise() throws {
         let context = try makeContext()
         try SeedService.seedIfNeeded(in: context)

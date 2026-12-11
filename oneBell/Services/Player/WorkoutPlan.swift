@@ -23,8 +23,8 @@ struct WorkoutPlan: Equatable, Sendable {
         WorkoutPlan(
             circuitID: circuit.uuid,
             circuitName: circuit.name,
-            rounds: circuit.rounds,
-            restSeconds: max(0, circuit.restBetweenRounds),
+            rounds: CircuitLimits.clampedRounds(circuit.rounds),
+            restSeconds: CircuitLimits.clampedRest(circuit.restBetweenRounds),
             steps: circuit.orderedSteps.map { step in
                 let exerciseID = step.exercise?.uuid
                 return Step(
