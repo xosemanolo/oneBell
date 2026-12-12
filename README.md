@@ -41,7 +41,7 @@ SwiftUI screens read and write **SwiftData** on the phone. That store is the sou
 | Protocol | Role today | Later implementation |
 | --- | --- | --- |
 | `WorkoutLogging` | `SwiftDataWorkoutLogStore` records a finished session | The player calls `record` when a workout ends. Lists on screen keep using `@Query` so they stay live |
-| `HealthKitService` / `WorkoutRecorder` | Phone saves one estimated workout when you tap Save. The Watch path is not in the app yet | A later Watch recorder starts the watch app and is the only writer while that session is active |
+| `HealthKitService` / `WorkoutRecorder` | The phone saves an estimated workout. A paired Watch with the app installed mirrors the session and is the only Health writer | StoreKit is still separate. Without a Watch, the phone estimate stays |
 | `SubscriptionServing` | Free tier. Monthly product placeholder is `$9.99`, id `com.example.onebell.plus.monthly` | StoreKit 2. Free stays unlimited own circuits and logging. Plus is generated circuits, Health-aware planning, and insights |
 | `CircuitGenerating` | Throws `ServiceUnavailable` | Rules-based generator. It returns a `CircuitSnapshot` the app can save |
 | `RemoteSyncServing` | Throws `ServiceUnavailable` | Optional backend. Not required for the product |

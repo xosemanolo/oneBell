@@ -1,17 +1,6 @@
 import Foundation
 import HealthKit
 
-/// Indoor functional strength training. PR B passes this same configuration to
-/// `HKHealthStore.startWatchApp(toHandle:)`.
-enum HealthWorkoutConfigurationFactory {
-    static func make() -> HKWorkoutConfiguration {
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .functionalStrengthTraining
-        configuration.locationType = .indoor
-        return configuration
-    }
-}
-
 /// Phone HealthKit writer. Creating it does not prompt. Authorization is requested
 /// by `WorkoutRecorder` or Settings.
 final class LiveHealthKitService: HealthKitService, @unchecked Sendable {

@@ -90,6 +90,8 @@ struct SavedHealthWorkout: Equatable, Sendable {
     var estimatedKilocalories: Double
     var averageHeartRateBPM: Double?
     var maxHeartRateBPM: Double?
+    /// False when the Watch builder saved the real active energy.
+    var energyIsEstimated: Bool = true
 }
 
 enum HealthSkipReason: Equatable, Sendable {
@@ -108,8 +110,12 @@ enum HealthSaveOutcome: Equatable, Sendable {
 enum HealthSummaryCopy {
     static let savedTitle = "Saved to Apple Health"
 
-    static func energy(_ kilocalories: Double) -> String {
-        "~\(Int(kilocalories.rounded())) kcal est."
+    static func energy(_ kilocalories: Double, estimated: Bool = true) -> String {
+        let rounded = Int(kilocalories.rounded())
+        if estimated {
+            return "~\(rounded) kcal est."
+        }
+        return "\(rounded) kcal"
     }
 
     static func heartRate(average: Double, max: Double) -> String {
