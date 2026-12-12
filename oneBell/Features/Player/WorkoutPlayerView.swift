@@ -17,6 +17,7 @@ struct WorkoutPlayerView: View {
     @State private var isSaving = false
     @State private var didSave = false
     @State private var healthOutcome: HealthSaveOutcome?
+    @State private var mirrorBridge: PhoneMirrorBridge?
 
     var body: some View {
         ZStack {
@@ -35,7 +36,12 @@ struct WorkoutPlayerView: View {
             guard session == nil else { return }
             let created = makeSession()
             session = created
+            let bridge = PhoneMirrorBridge(mirror: dependencies.mirror)
+            bridge.session = created
+            mirrorBridge = bridge
+            await bridge.install()
             await dependencies.recorder.workoutDidStart(created.healthContext(existingHealthWorkoutID: nil))
+            await bridge.publish()
         }
         .task(id: session != nil) {
             guard session != nil else { return }
@@ -125,10 +131,14 @@ struct WorkoutPlayerView: View {
     }
 
     private func tick() {
-        guard let signal = session?.refresh() else { return }
+        guard let signal = session?.refresh() else {
+            Task { await mirrorBridge?.publish() }
+            return
+        }
         if signal == .restEnded {
             WorkoutFeedback.restEnded()
         }
+        Task { await mirrorBridge?.publish() }
     }
 
     private func makeSession() -> WorkoutSession {
@@ -446,7 +456,7 @@ private struct WorkoutSummaryView: View {
                     Text(HealthSummaryCopy.savedTitle)
                         .font(OneBellFont.cardTitle)
                         .foregroundStyle(Color.oneBellNavy)
-                    Text(HealthSummaryCopy.energy(saved.estimatedKilocalories))
+                    Text(HealthSummaryCopy.energy(saved.estimatedKilocalories, estimated: saved.energyIsEstimated))
                         .font(.subheadline)
                         .foregroundStyle(Color.oneBellSlate)
                         .monospacedDigit()

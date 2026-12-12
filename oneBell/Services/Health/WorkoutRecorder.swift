@@ -17,11 +17,8 @@ struct WorkoutRecordContext: Equatable, Sendable {
     var existingHealthWorkoutID: UUID?
 }
 
-/// One writer for a workout. The phone recorder saves an estimate. PR B adds a recorder
-/// that, on start, calls `HKHealthStore.startWatchApp(toHandle:)` with
-/// `HealthWorkoutConfigurationFactory.make()` (functional strength training, indoor).
-/// The Watch then runs `HKWorkoutSession` + `HKLiveWorkoutBuilder`, mirrors to the phone,
-/// and its builder is the only save.
+/// One writer for a workout. When a mirrored Watch session is active, the Watch
+/// `HKLiveWorkoutBuilder` saves and the phone estimate does not. Otherwise the phone saves.
 protocol WorkoutRecorder: Sendable {
     func savePath() async -> WorkoutSavePath
     func workoutDidStart(_ context: WorkoutRecordContext) async

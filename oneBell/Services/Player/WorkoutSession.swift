@@ -143,6 +143,35 @@ final class WorkoutSession {
         plan.steps.first?.name
     }
 
+    /// 0-based round that starts when rest ends. Nil when the session is not resting.
+    var upcomingRoundIndex: Int? {
+        switch state {
+        case .rest(_, let nextRound):
+            return nextRound
+        case .paused(let paused):
+            if case .rest(_, let nextRound) = paused.resume {
+                return nextRound
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    func mirrorMessage() -> WorkoutMirrorMessage {
+        WorkoutMirrorSnapshot.message(
+            isFinished: isFinished,
+            isPaused: isPaused,
+            showsRest: showsRest,
+            restRemaining: restRemaining(),
+            roundIndex: currentRoundIndex,
+            restNextRound: upcomingRoundIndex,
+            totalRounds: plan.rounds,
+            exerciseName: currentStep?.name ?? "",
+            targetReps: currentStep?.targetReps ?? 0
+        )
+    }
+
     func elapsed() -> TimeInterval {
         if let frozenElapsed {
             return frozenElapsed
